@@ -45,11 +45,10 @@
 | В игре | Исходник | Автор, лицензия |
 |---|---|---|
 | «Стриж» | Hyundai i20 | ANDREO12, CC-BY 4.0 (<https://sketchfab.com/3d-models/hyundai-i20-c1f8bb74d4ef4ec9aa56a6ad159476c3>) |
-| «Фокус» | Ford Focus | Neubi, CC-BY-SA (<https://www.blendswap.com/blends/view/15406>) |
 | «БМВ» | BMW M3 GT3 (E92) | Neubi, CC Zero (<https://www.blendswap.com/blends/view/19869>) |
 
-Салон «Стрижа» — работа CryHam (развёртка, запечённое затенение); у «Фокуса» и «БМВ» салоны из тех же
-исходников, упрощены программой.
+Салон «Стрижа» — работа CryHam (развёртка, запечённое затенение); у «БМВ» салон из того же исходника,
+упрощён программой.
 
 ## Люди
 

@@ -38,7 +38,7 @@ CARS = {
                   credit='Ford Focus — Neubi, CC-BY-SA; подготовка для Stunt Rally — CryHam'),
     'bmw': dict(src='XZ', blend='bmw_m3_gt3.blend', wheel='bmw_m3_gt3_wheel.blend', wheel_objs=['XZ_wheel', 'XZ_brake'],
                 body=['XZ_body'], glass=['XZ_glass'], interior=['XZ_interior'], front='+x', up='+z',
-                wheel_out='+x', interior_ratio=0.6, wheel_ratio=0.5,
+                wheel_out='+x', interior_ratio=0.6, wheel_ratio=0.5, interior_squeeze=0.78,
                 credit='BMW M3 GT3 (E92) — Neubi, CC Zero; подготовка для Stunt Rally — CryHam'),
 }
 
@@ -93,6 +93,49 @@ def set_material(o, name, color=(0.8, 0.8, 0.8, 1.0)):
     mat.diffuse_color = color
     o.data.materials.clear()
     o.data.materials.append(mat)
+
+
+def split_roof(o):
+    """Стёкла в этих моделях — вся надстройка кабины, включая крышу (она просвечивает).
+    Почти горизонтальные грани (сама крыша) отводим в отдельный объект с материалом кузова;
+    заодно чиним вывернутые нормали (у «Фокуса» всё стекло смотрит внутрь)."""
+    import bmesh
+    import mathutils
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    centre = mathutils.Vector()
+    for v in bm.verts:
+        centre += v.co
+    centre /= max(len(bm.verts), 1)
+    outward = inward = 0
+    for f in bm.faces:
+        if (f.calc_center_median() - centre).dot(f.normal) > 0:
+            outward += 1
+        else:
+            inward += 1
+    if inward > outward:
+        for f in bm.faces:
+            f.normal_flip()
+        print('  стекло: нормали смотрели внутрь, развернул')
+    bm.to_mesh(o.data)
+    bm.free()
+    up = o.data.copy()
+    bm = bmesh.new()
+    bm.from_mesh(up)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z <= 0.8], context='FACES')
+    bm.to_mesh(up)
+    bm.free()
+    if not len(up.polygons):
+        return
+    roof = bpy.data.objects.new('Roof', up)
+    bpy.context.scene.collection.objects.link(roof)
+    set_material(roof, 'body', (0.7, 0.1, 0.1, 1.0))
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.8], context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+    print('  крыша: %d треугольников отведено в отдельный объект' % len(up.polygons))
 
 
 def decimate(o, ratio):
@@ -159,9 +202,15 @@ def convert(name, spec):
     set_material(body, 'body', (0.7, 0.1, 0.1, 1.0))
     if glass is not None:
         set_material(glass, 'glass', (0.1, 0.12, 0.14, 0.4))
+        split_roof(glass)
     if interior is not None:
         set_material(interior, 'interior', (0.2, 0.2, 0.2, 1.0))
         decimate(interior, spec.get('interior_ratio', 1.0))
+        # у части машин «подкрылки» салона шире кузова и торчат над арками — сжимаем
+        squeeze = spec.get('interior_squeeze', 0.0)
+        if squeeze > 0.0:
+            for v in interior.data.vertices:
+                v.co.x *= squeeze
     # колесо: ось вдоль X, наружная сторона — к +X (для левого борта); у правых — развёрнуто
     apply(wheel, Matrix.Identity(4) if spec['wheel_out'] == '+x' else Matrix.Rotation(math.pi, 4, 'Z'))
     set_material(wheel, 'wheel', (0.1, 0.1, 0.1, 1.0))
@@ -184,7 +233,7 @@ def convert(name, spec):
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + '.glb')
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True,
                               export_yup=True, export_texcoords=True, export_normals=True, export_tangents=False,
                               export_materials='EXPORT', export_image_format='NONE', export_animations=False,
                               export_cameras=False, export_lights=False)

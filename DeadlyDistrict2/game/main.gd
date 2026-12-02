@@ -245,6 +245,22 @@ func _shots() -> void:
 			var off := _vec(p[3]) if p.size() > 3 else Vector3(3.4, 1.5, 4.8)
 			free_cam.make_current()
 			free_cam.look_at_from_position(car.global_transform * off, car.global_position + Vector3(0.0, 0.7, 0.0))
+		elif p[2] == "driver":
+			# водитель в машине данного вида сбоку: проверка посадки (driver:bmw, driver:hatch)
+			var kind: String = p[3] if p.size() > 3 else "hatch"
+			var old := world.cars[0]
+			var xf := old.global_transform
+			world.cars.erase(old)
+			old.queue_free()
+			for _i in 5:
+				await get_tree().process_frame
+			var dcar := world.add_car(xf, {"color": world.CAR_COLORS[0]}, kind)
+			for _i in 40:
+				await get_tree().physics_frame
+			world.enter_car(dcar)
+			free_cam.make_current()
+			var seat: Vector3 = dcar.spec["seat"]
+			free_cam.look_at_from_position(dcar.global_transform * Vector3(4.6, 1.0, seat.z), dcar.global_transform * Vector3(0.0, 0.8, seat.z))
 		elif p[2] == "drive":
 			if world.player.in_car == null:
 				world.enter_car(world.cars[0])
@@ -375,10 +391,13 @@ func _drive_route(car: Car, path: PackedVector3Array, cruise: float, max_frames:
 
 
 func _aim_at(head: Vector3) -> void:
-	## Навести камеру на точку: прицел по фактическому положению камеры (плечо камеры учтётся само).
+	## Навести камеру на точку и дождаться, пока она действительно смотрит туда
+	## (камера догоняет героя с плаванием, поэтому одной установки мало).
 	var rig := world.rig
-	for _i in 4:
+	for _i in 40:
 		var d := (head - rig.cam.global_position).normalized()
+		if rad_to_deg(d.angle_to(-rig.cam.global_transform.basis.z)) < 0.8:
+			return
 		rig.yaw = atan2(-d.x, -d.z)
 		rig.pitch = asin(clampf(d.y, -0.99, 0.99))
 		for _f in 2:
@@ -468,7 +487,7 @@ func _selftest() -> void:
 	if pl.in_car != null:
 		fails.append("герой не вышел из машины")
 	# все виды машин: разгон по прямой на пустыре за районом
-	for kind in ["hatch", "focus", "bmw"]:
+	for kind in ["hatch", "bmw"]:
 		var origin := Vector3(60.0, 0.0, 480.0)
 		origin.y = world.ground(origin.x, origin.z)
 		var c := world.add_car(Transform3D(Basis.IDENTITY, origin), {"color": Color(0.75, 0.75, 0.78)}, kind)
@@ -524,13 +543,18 @@ func _selftest() -> void:
 				break
 		if not npc.dead and npc.global_position.distance_to(np0) < 2.0:
 			fails.append("прохожий не ходит: %.1f м за 2,5 с" % npc.global_position.distance_to(np0))
-		# выстрел: герой целится из камеры, два попадания убивают (прохожего на время проверки останавливаем)
+		# выстрел: герой целится из камеры, два попадания убивают.  Прохожего на время проверки останавливаем
+		# и переносим на пустырь за районом: у него на маршруте бордюры и углы кварталов, из-за них прицел
+		# цепляет край тротуара.  Там ровное пустое место, стреляем с четырёх сторон.
 		pl.set_aim(true)
 		var npc_speed: float = npc.speed
 		npc.speed = 0.0
+		var spot := Vector3(60.0, 0.0, 470.0)
+		spot.y = world.ground(spot.x, spot.z)
+		npc.global_position = spot
 		var ok_hit := false
 		for attempt in 4:
-			var off: Vector3 = [Vector3(2.2, 0.0, 2.2), Vector3(-2.6, 0.0, 0.6), Vector3(0.6, 0.0, -2.6), Vector3(2.8, 0.0, -1.2)][attempt]
+			var off: Vector3 = [Vector3(0.0, 0.0, 2.6), Vector3(2.2, 0.0, 1.4), Vector3(-2.2, 0.0, 1.4), Vector3(0.0, 0.0, -2.6)][attempt]
 			pl.teleport(npc.global_position + off + Vector3(0.0, 0.1, 0.0))
 			for _i in 45:
 				await get_tree().physics_frame

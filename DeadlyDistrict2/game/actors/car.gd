@@ -25,14 +25,11 @@ const MODELS := "res://assets/models/cars/"
 ##   cabin — верхняя часть кузова для столкновений: [доля длины, сдвиг вперёд в долях длины].
 const KINDS := {
 	"hatch": {"model": "hatch", "name": "Стриж", "mass": 1180.0, "accel": 5.4, "top_speed": 48.0, "grip": [1.3, 1.4], "drive": "front",
-		"seat": Vector3(0.37, 0.24, 0.22), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
-	"focus": {"model": "focus", "name": "Фокус", "mass": 1280.0, "accel": 4.7, "top_speed": 44.0, "grip": [1.25, 1.35], "drive": "front",
-		"length": 4.06, "width": 1.83, "height": 1.37, "wheelbase": 2.6, "track": 1.46, "wheel_r": 0.30,
-		"seat": Vector3(0.37, 0.26, 0.05), "head": Vector3(0.65, 0.62, 1.75), "tail": Vector3(0.7, 0.85, -1.75)},
+		"seat": Vector3(0.37, 0.14, 0.22), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
 	"bmw": {"model": "bmw", "name": "БМВ", "mass": 1300.0, "accel": 6.8, "top_speed": 62.0, "grip": [1.55, 1.65], "drive": "rear",
 		"length": 4.75, "width": 1.98, "height": 1.45, "wheelbase": 2.69, "track": 1.6, "wheel_r": 0.33,
 		"stiff": 52.0, "com": 0.3, "clearance": 0.14, "cabin": [0.45, -0.05],
-		"seat": Vector3(0.37, 0.45, 0.0), "head": Vector3(0.72, 0.55, 2.1), "tail": Vector3(0.78, 0.85, -2.15)},
+		"seat": Vector3(0.37, 0.15, 0.0), "head": Vector3(0.72, 0.55, 2.1), "tail": Vector3(0.78, 0.85, -2.15)},
 }
 
 ## Что есть у любой машины, если в её виде не сказано иначе.
@@ -229,9 +226,11 @@ func _materials() -> void:
 	if ResourceLoader.exists(dir + "body_ao.png"):
 		paint.albedo_texture = load(dir + "body_ao.png")
 	var inner := StandardMaterial3D.new()
-	inner.albedo_color = Color(0.9, 0.9, 0.9)
+	# без текстуры салон красим тёмным: белые подкрылки и сиденья выглядят неправильно
+	inner.albedo_color = Color(0.32, 0.32, 0.34)
 	inner.roughness = 0.6
 	if ResourceLoader.exists(dir + "interior.png"):
+		inner.albedo_color = Color(0.9, 0.9, 0.9)
 		inner.albedo_texture = load(dir + "interior.png")
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -240,9 +239,10 @@ func _materials() -> void:
 	glass.metallic = 0.2
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tyre := StandardMaterial3D.new()
-	tyre.albedo_color = Color(0.85, 0.85, 0.85)
+	tyre.albedo_color = Color(0.14, 0.14, 0.15)
 	tyre.roughness = 0.55
 	if ResourceLoader.exists(dir + "wheel.png"):
+		tyre.albedo_color = Color(0.85, 0.85, 0.85)
 		tyre.albedo_texture = load(dir + "wheel.png")
 	var by_name := {"body": paint, "interior": inner, "glass": glass, "wheel": tyre}
 	for n in model.find_children("*", "MeshInstance3D", true, false):

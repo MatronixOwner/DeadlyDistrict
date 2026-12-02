@@ -184,7 +184,7 @@ func add_car(xf: Transform3D, spec: Dictionary = {}, kind: String = "hatch") -> 
 
 func _park_cars() -> void:
 	# одна машина — рядом с героем (знакомый «Стриж»), остальные — вдоль улиц, вперемешку
-	var kinds: Array[String] = ["hatch", "focus", "bmw"]
+	var kinds: Array[String] = ["hatch", "bmw"]
 	var first := true
 	for e in plan.edges:
 		if e.kind == "ring" or e.centre.size() < 14:
