@@ -1,0 +1,40 @@
+Archive:  templates.tpz
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+127260725  2026-08-17 14:58   templates/android_debug.apk
+104803333  2026-08-17 14:58   templates/android_release.apk
+214418211  2026-08-17 14:58   templates/android_source.zip
+  4797472  2026-08-17 14:50   templates/icudt_godot.dat
+202976946  2026-08-17 14:59   templates/ios.zip
+ 67185452  2026-08-17 14:50   templates/linux_debug.arm32
+ 68160800  2026-08-17 14:50   templates/linux_debug.arm64
+ 75323448  2026-08-17 14:50   templates/linux_debug.x86_32
+ 73703800  2026-08-17 14:50   templates/linux_debug.x86_64
+ 65784612  2026-08-17 14:50   templates/linux_release.arm32
+ 67079432  2026-08-17 14:50   templates/linux_release.arm64
+ 75679864  2026-08-17 14:50   templates/linux_release.x86_32
+ 73519416  2026-08-17 14:50   templates/linux_release.x86_64
+123597580  2026-08-17 14:53   templates/macos.zip
+       13  2026-08-17 14:59   templates/version.txt
+ 10342534  2026-08-17 14:58   templates/web_debug.zip
+ 12125435  2026-08-17 14:58   templates/web_dlink_debug.zip
+ 12014273  2026-08-17 14:58   templates/web_dlink_nothreads_debug.zip
+ 11549046  2026-08-17 14:58   templates/web_dlink_nothreads_release.zip
+ 11568406  2026-08-17 14:58   templates/web_dlink_release.zip
+ 10232720  2026-08-17 14:58   templates/web_nothreads_debug.zip
+ 10245903  2026-08-17 14:58   templates/web_nothreads_release.zip
+ 10290815  2026-08-17 14:58   templates/web_release.zip
+   159744  2026-08-17 14:50   templates/windows_debug_arm64_console.exe
+ 98958848  2026-08-17 14:50   templates/windows_debug_arm64.exe
+   192000  2026-08-17 14:50   templates/windows_debug_x86_32_console.exe
+113264640  2026-08-17 14:50   templates/windows_debug_x86_32.exe
+   188928  2026-08-17 14:50   templates/windows_debug_x86_64_console.exe
+103176704  2026-08-17 14:50   templates/windows_debug_x86_64.exe
+   159744  2026-08-17 14:50   templates/windows_release_arm64_console.exe
+ 91662336  2026-08-17 14:50   templates/windows_release_arm64.exe
+   192000  2026-08-17 14:50   templates/windows_release_x86_32_console.exe
+122176000  2026-08-17 14:50   templates/windows_release_x86_32.exe
+   188928  2026-08-17 14:50   templates/windows_release_x86_64_console.exe
+109268480  2026-08-17 14:50   templates/windows_release_x86_64.exe
+---------                     -------
+2072248588                     35 files

@@ -1,0 +1,42 @@
++ V=4.7.2-stable
++ B=https://github.com/godotengine/godot/releases/download/4.7.2-stable
++ curl -fL --retry 3 -sS -o editor.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
++ curl -fL --retry 3 -sS -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
++ ls -la editor.zip templates.tpz
+-rw-r--r-- 1 runner runner   77860424 Dec  2 12:28 editor.zip
+-rw-r--r-- 1 runner runner 1281349702 Dec  2 12:28 templates.tpz
++ echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  editor.zip'
++ echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz'
++ sha256sum -c sums
+editor.zip: OK
+templates.tpz: OK
++ cp editor.zip relay/godot-editor-linux.zip
++ unzip -l templates.tpz
++ mkdir t
++ unzip -q templates.tpz templates/version.txt 'templates/windows_release_x86_64*' templates/linux_release.x86_64 -d t
++ ls -la t/templates
+total 178708
+drwxr-xr-x 2 runner runner      4096 Dec  2 12:28 .
+drwxr-xr-x 3 runner runner      4096 Dec  2 12:28 ..
+-rwxr-xr-x 1 runner runner  73519416 Aug 17 14:50 linux_release.x86_64
+-rw-r--r-- 1 runner runner        13 Aug 17 14:59 version.txt
+-rwxr-xr-x 1 runner runner 109268480 Aug 17 14:50 windows_release_x86_64.exe
+-rwxr-xr-x 1 runner runner    188928 Aug 17 14:50 windows_release_x86_64_console.exe
++ cd t/templates
++ zip -q -9 ../../relay/template-windows.zip version.txt windows_release_x86_64.exe windows_release_x86_64_console.exe
++ cd t/templates
++ zip -q -9 ../../relay/template-linux.zip version.txt linux_release.x86_64
++ cd relay
++ sha256sum godot-editor-linux.zip template-linux.zip template-windows.zip
++ ls -la
+total 140784
+drwxr-xr-x 2 runner runner     4096 Dec  2 12:29 .
+drwxr-xr-x 4 runner runner     4096 Dec  2 12:28 ..
+-rw-r--r-- 1 runner runner      261 Dec  2 12:29 SHA256SUMS
+-rw-r--r-- 1 runner runner 77860424 Dec  2 12:28 godot-editor-linux.zip
+-rw-r--r-- 1 runner runner     1730 Dec  2 12:29 log.txt
+-rw-r--r-- 1 runner runner 28311501 Dec  2 12:29 template-linux.zip
+-rw-r--r-- 1 runner runner 37967326 Dec  2 12:29 template-windows.zip
+-rw-r--r-- 1 runner runner     2371 Dec  2 12:28 templates-list.txt
++ echo GODOT_RELAY_DONE
+GODOT_RELAY_DONE
