@@ -32,6 +32,14 @@ CARS = {
                   body=['HI_body'], glass=['HI_glass'], interior=['HI_interior'], front='-x', up='-z',
                   wheel_out='+x', interior_ratio=0.55, wheel_ratio=0.3,
                   credit='Hyundai i20 — ANDREO12, CC-BY 4.0; подготовка для Stunt Rally — CryHam'),
+    'focus': dict(src='FN', blend='Focus.blend', wheel='Focus wheel.blend', wheel_objs=['FN_wheel'],
+                  body=['body'], glass=['glass'], interior=['interior'], front='+x', up='+z',
+                  wheel_out='+x', interior_ratio=0.6, wheel_ratio=0.5,
+                  credit='Ford Focus — Neubi, CC-BY-SA; подготовка для Stunt Rally — CryHam'),
+    'bmw': dict(src='XZ', blend='bmw_m3_gt3.blend', wheel='bmw_m3_gt3_wheel.blend', wheel_objs=['XZ_wheel', 'XZ_brake'],
+                body=['XZ_body'], glass=['XZ_glass'], interior=['XZ_interior'], front='+x', up='+z',
+                wheel_out='+x', interior_ratio=0.6, wheel_ratio=0.5,
+                credit='BMW M3 GT3 (E92) — Neubi, CC Zero; подготовка для Stunt Rally — CryHam'),
 }
 
 
@@ -73,6 +81,9 @@ def join(names, new_name):
         bpy.ops.object.join()
     o = bpy.context.view_layer.objects.active
     o.name = new_name
+    # анимация исходника (бывает у моделей из Sketchfab) при экспорте вернёт старый поворот — убираем
+    if o.animation_data is not None:
+        o.animation_data_clear()
     return o
 
 
@@ -139,11 +150,12 @@ def convert(name, spec):
     if gaps:
         gaps.sort()
         gap = gaps[len(gaps) // 2]
-        drop = Matrix.Translation((0, 0, -(gap - 0.07)))
-        for o in (body, glass, interior):
-            if o is not None:
-                apply(o, drop)
-        print('  арки: зазор над шиной был %.2f м, кузов сдвинут на %+.2f м' % (gap, -(gap - 0.07)))
+        if gap >= 0.02:                # кузов заметно выше шин — опускаем; иначе арки уже облегают шину
+            drop = Matrix.Translation((0, 0, -(gap - 0.07)))
+            for o in (body, glass, interior):
+                if o is not None:
+                    apply(o, drop)
+            print('  арки: зазор над шиной был %.2f м, кузов сдвинут на %+.2f м' % (gap, -(gap - 0.07)))
     set_material(body, 'body', (0.7, 0.1, 0.1, 1.0))
     if glass is not None:
         set_material(glass, 'glass', (0.1, 0.12, 0.14, 0.4))
@@ -172,7 +184,7 @@ def convert(name, spec):
     out_dir = os.path.join(OUT, name)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + '.glb')
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=False,
                               export_yup=True, export_texcoords=True, export_normals=True, export_tangents=False,
                               export_materials='EXPORT', export_image_format='NONE', export_animations=False,
                               export_cameras=False, export_lights=False)

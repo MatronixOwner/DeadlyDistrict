@@ -13,6 +13,7 @@ extends VehicleBody3D
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_CAR := 4
+const LAYER_NPC := 8
 
 const MODELS := "res://assets/models/cars/"
 
@@ -25,6 +26,13 @@ const MODELS := "res://assets/models/cars/"
 const KINDS := {
 	"hatch": {"model": "hatch", "name": "Стриж", "mass": 1180.0, "accel": 5.4, "top_speed": 48.0, "grip": [1.3, 1.4], "drive": "front",
 		"seat": Vector3(0.37, 0.24, 0.22), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
+	"focus": {"model": "focus", "name": "Фокус", "mass": 1280.0, "accel": 4.7, "top_speed": 44.0, "grip": [1.25, 1.35], "drive": "front",
+		"length": 4.06, "width": 1.83, "height": 1.37, "wheelbase": 2.6, "track": 1.46, "wheel_r": 0.30,
+		"seat": Vector3(0.37, 0.26, 0.05), "head": Vector3(0.65, 0.62, 1.75), "tail": Vector3(0.7, 0.85, -1.75)},
+	"bmw": {"model": "bmw", "name": "БМВ", "mass": 1300.0, "accel": 6.8, "top_speed": 62.0, "grip": [1.55, 1.65], "drive": "rear",
+		"length": 4.75, "width": 1.98, "height": 1.45, "wheelbase": 2.69, "track": 1.6, "wheel_r": 0.33,
+		"stiff": 52.0, "com": 0.3, "clearance": 0.14, "cabin": [0.45, -0.05],
+		"seat": Vector3(0.37, 0.45, 0.0), "head": Vector3(0.72, 0.55, 2.1), "tail": Vector3(0.78, 0.85, -2.15)},
 }
 
 ## Что есть у любой машины, если в её виде не сказано иначе.
@@ -79,7 +87,7 @@ func setup(p_kind: String = "", p_spec: Dictionary = {}) -> Car:
 
 func _ready() -> void:
 	collision_layer = LAYER_CAR
-	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_CAR
+	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_CAR | LAYER_NPC
 	_ticks = float(Engine.physics_ticks_per_second)
 	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	mass = spec["mass"]

@@ -14,6 +14,7 @@ var city: Node3D
 var player: Player
 var rig: CameraRig
 var cars: Array[Car] = []
+var npcs: Array[Npc] = []              # прохожие
 var test_path := PackedVector3Array()   # путь вдоль дороги от первой машины (для проверки)
 var test_route := PackedVector3Array()  # длинный путь по улицам от первой машины, через перекрёстки (для проверки)
 var build_ms := 0
@@ -40,9 +41,10 @@ func build(seed: int = 1) -> void:
 	rig.follow(player, false)
 	rig.yaw = sp.basis.get_euler().y + PI
 	_park_cars()
+	spawn_people()
 	build_ms = Time.get_ticks_msec() - t0
-	print("DD2 мир: %s; домов %d, машин %d, фонарей %d, деревьев %d; построен за %d мс" % [plan.describe(), builder.buildings.size(),
-		cars.size(), street.lights.size(), int(street.counts.get("tree0", 0)) + int(street.counts.get("tree1", 0)) + int(street.counts.get("tree2", 0)), build_ms])
+	print("DD2 мир: %s; домов %d, машин %d, прохожих %d, фонарей %d, деревьев %d; построен за %d мс" % [plan.describe(), builder.buildings.size(),
+		cars.size(), npcs.size(), street.lights.size(), int(street.counts.get("tree0", 0)) + int(street.counts.get("tree1", 0)) + int(street.counts.get("tree2", 0)), build_ms])
 
 
 func _on_hour(_h: float) -> void:
@@ -83,6 +85,48 @@ func lane_path(e: CityPlan.REdge, from_i: int, lane_from_kerb: float = 1.35) -> 
 	var out := PackedVector3Array()
 	for j in range(from_i, e.centre.size() - 1):
 		out.append(road_slot(e, j, lane_from_kerb).origin)
+	return out
+
+
+const NPC_KINDS := ["suit", "student", "denim", "office", "worker"]
+
+
+func spawn_people() -> void:
+	## Прохожие на тротуарах: каждый ходит по своему кольцу вокруг квартала.
+	if npcs.size() > 0:
+		return
+	var cand: Array[CityPlan.Face] = []
+	for f in plan.faces:
+		if f.kind != "outer" and not f.lots.is_empty():
+			cand.append(f)
+	for i in NPC_KINDS.size():
+		if cand.is_empty():
+			break
+		var f := cand[(i * 7 + 3) % cand.size()]
+		var ring := _sidewalk_loop(f)
+		if ring.size() < 4:
+			continue
+		var npc := Npc.new().setup(NPC_KINDS[i], ring, 1)
+		npc.position = ring[1]
+		add_child(npc)
+		npcs.append(npc)
+
+
+func _sidewalk_loop(f: CityPlan.Face) -> PackedVector3Array:
+	## Кольцо для прогулок: внутри тротуара, вдоль края квартала.
+	var rings := Geo.inset(f.poly, f.sidewalk * 0.45)
+	var best := PackedVector2Array()
+	var best_area := 0.0
+	for r in rings:
+		var a := absf(Geo.signed_area(r))
+		if a > best_area:
+			best_area = a
+			best = r
+	if best.size() < 4:
+		return []
+	var out := PackedVector3Array()
+	for p in best:
+		out.append(Vector3(p.x, plan.height(p) + 0.06, p.y))
 	return out
 
 
@@ -139,7 +183,8 @@ func add_car(xf: Transform3D, spec: Dictionary = {}, kind: String = "hatch") -> 
 
 
 func _park_cars() -> void:
-	# одна машина — рядом с героем, остальные — вдоль улиц
+	# одна машина — рядом с героем (знакомый «Стриж»), остальные — вдоль улиц, вперемешку
+	var kinds: Array[String] = ["hatch", "focus", "bmw"]
 	var first := true
 	for e in plan.edges:
 		if e.kind == "ring" or e.centre.size() < 14:
@@ -147,7 +192,8 @@ func _park_cars() -> void:
 		if not first and rng.randf() > 0.45:
 			continue
 		var i := 7 if first else rng.randi_range(6, e.centre.size() - 7)
-		add_car(road_slot(e, i), {"color": CAR_COLORS[rng.randi() % CAR_COLORS.size()]})
+		var kind: String = "hatch" if first else kinds[rng.randi() % kinds.size()]
+		add_car(road_slot(e, i), {"color": CAR_COLORS[rng.randi() % CAR_COLORS.size()]}, kind)
 		if first:
 			test_path = lane_path(e, i)
 			test_route = route(e, i, 900.0)

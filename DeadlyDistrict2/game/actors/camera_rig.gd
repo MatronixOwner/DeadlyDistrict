@@ -9,6 +9,7 @@ var pitch := -0.18
 var cam: Camera3D
 var arm: SpringArm3D
 var car_mode := false
+var aim := false
 var _idle := 9.0                    # секунд с последнего движения мыши
 var _dist := 4.2
 var _height := 1.55
@@ -64,9 +65,9 @@ func _process(delta: float) -> void:
 		_idle = 0.0
 	_idle += delta
 	var t := target.get_global_transform_interpolated()
-	var want_dist := 6.6 if car_mode else 4.2
-	var want_h := 1.45 if car_mode else 1.55
-	var want_side := 0.0 if car_mode else 0.45
+	var want_dist := 6.6 if car_mode else (2.3 if aim else 4.2)
+	var want_h := 1.45 if car_mode else (1.52 if aim else 1.55)
+	var want_side := 0.0 if car_mode else (0.6 if aim else 0.45)
 	var k := 1.0 - exp(-6.0 * delta)
 	_dist = lerpf(_dist, want_dist, k)
 	_height = lerpf(_height, want_h, k)
@@ -79,9 +80,11 @@ func _process(delta: float) -> void:
 			var want := atan2(-hv.x, -hv.y)
 			yaw = lerp_angle(yaw, want, 1.0 - exp(-2.4 * delta))
 			pitch = lerpf(pitch, -0.2, 1.0 - exp(-1.5 * delta))
+	cam.fov = lerpf(cam.fov, 50.0 if (aim and not car_mode) else 62.0, 1.0 - exp(-9.0 * delta))
 	global_position = t.origin + Vector3(0.0, _height, 0.0)
 	rotation = Vector3(pitch, yaw, 0.0)
 	arm.position = Vector3(_side, 0.0, 0.0)
 	arm.spring_length = _dist
 	if target is Player:
 		(target as Player).look_yaw = yaw
+		(target as Player).aim_pitch = pitch

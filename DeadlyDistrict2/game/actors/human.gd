@@ -15,6 +15,11 @@ var model: Node3D
 var skeleton: Skeleton3D
 var anim: AnimationPlayer
 var current := ""
+var gun: Weapon
+
+
+## Как пистолет лежит в руке — в осях кости RightHand.  Подобрано по снимкам (tools/sandbox/pose.sh … gun).
+const GUN_HOLD := Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0)), Vector3(0.0, 0.075, 0.02))
 
 
 static func library() -> AnimationLibrary:
@@ -27,7 +32,7 @@ static func library() -> AnimationLibrary:
 		for name in _library.get_animation_list():
 			var a := _library.get_animation(name)
 			if String(name).ends_with("_Loop") or ["Idle", "Walk", "Jog_Fwd", "Sprint", "Driving", "Jump", "Crouch_Idle", "Crouch_Fwd",
-					"Pistol_Idle", "Idle_Talking", "Sitting_Idle", "Dance"].has(String(name)):
+					"Pistol_Idle", "Pistol_Aim_Neutral", "Pistol_Aim_Up", "Pistol_Aim_Down", "Idle_Talking", "Sitting_Idle", "Dance"].has(String(name)):
 				a.loop_mode = Animation.LOOP_LINEAR
 		inst.free()
 	return _library
@@ -63,6 +68,21 @@ func play(name: String, blend: float = 0.2, speed: float = 1.0) -> void:
 		current = name
 		anim.play(name, blend)
 	anim.speed_scale = speed
+
+
+func give_gun() -> Weapon:
+	## Пистолет в правой руке (привязан к кости — двигается вместе с рукой).
+	if gun != null:
+		return gun
+	gun = Weapon.new()
+	gun.name = "Gun"
+	var at := BoneAttachment3D.new()
+	at.name = "GunAt"
+	at.bone_name = "RightHand"
+	skeleton.add_child(at)
+	at.add_child(gun)
+	gun.transform = GUN_HOLD
+	return gun
 
 
 func pose(name: String, at: float) -> void:

@@ -7,6 +7,8 @@ var clock: Label
 var hint: Label
 var speed: Label
 var place: Label
+var ammo: Label
+var cross: Control
 var _fps_t := 0.0
 var _hint_t := 0.0
 
@@ -32,6 +34,29 @@ func _ready() -> void:
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ammo = _corner(root, Control.PRESET_BOTTOM_RIGHT, Vector2(-36, -136), 30, UiTheme.TEXT, UiTheme.font_title)
+	ammo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ammo.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ammo.visible = false
+	cross = Control.new()
+	cross.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cross.draw.connect(_draw_cross)
+	root.add_child(cross)
+	cross.visible = false
+	root.resized.connect(cross.queue_redraw)
+
+
+func _draw_cross() -> void:
+	var c := cross.size * 0.5
+	for dir: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		cross.draw_line(c, c + dir * 13.0, Color(1.0, 1.0, 1.0, 0.9), 2.0)
+	cross.draw_arc(c, 2.5, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.9), 2.0)
+
+
+func set_gun(on: bool) -> void:
+	cross.visible = on
+	ammo.visible = on
 
 
 func _corner(root: Control, preset: int, offset: Vector2, size: int, color: Color, font: FontFile = null) -> Label:
@@ -71,6 +96,11 @@ func set_speed(kmh: float, shown: bool) -> void:
 	speed.visible = shown
 	if shown:
 		speed.text = "%d км/ч" % int(round(kmh))
+
+
+func set_ammo(in_mag: int, reserve: int) -> void:
+	if ammo != null:
+		ammo.text = "%d / %d" % [in_mag, reserve]
 
 
 func show_hint(text: String, seconds: float = 0.0) -> void:

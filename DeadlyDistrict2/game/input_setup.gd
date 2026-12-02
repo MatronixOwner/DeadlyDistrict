@@ -25,6 +25,7 @@ const ACTIONS := {
 	"look_down": [[], [], [[JOY_AXIS_RIGHT_Y, 1.0]]],
 	"pause": [[KEY_ESCAPE], [JOY_BUTTON_START], []],
 	"time_forward": [[KEY_T], [], []],
+	"reload": [[KEY_R], [JOY_BUTTON_B], []],
 }
 
 
@@ -47,3 +48,11 @@ static func setup() -> void:
 			jm.axis = axis[0] as JoyAxis
 			jm.axis_value = axis[1]
 			InputMap.action_add_event(action, jm)
+	# мышь: стрельба и прицел
+	for pair: Array in [["shoot", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT]]:
+		if InputMap.has_action(pair[0]):
+			continue
+		InputMap.add_action(pair[0])
+		var mb := InputEventMouseButton.new()
+		mb.button_index = pair[1] as MouseButton
+		InputMap.action_add_event(pair[0], mb)

@@ -38,7 +38,7 @@ func _ready() -> void:
 	var lib := Human.library()
 	var specs: Array[String] = []
 	for i in range(2, a.size()):
-		if a[i] != "side" and a[i] != "face":
+		if a[i] != "side" and a[i] != "face" and a[i] != "gun":
 			specs.append(a[i])
 	if specs.is_empty():
 		specs.append("Idle@0.5")
@@ -61,6 +61,8 @@ func _ready() -> void:
 			h.skeleton.reset_bone_poses()
 		else:
 			h.pose(q[0], float(q[1]) if q.size() > 1 else 0.0)
+		if a.has("gun"):
+			h.give_gun()
 		if i == 0:
 			print("анимаций в наборе: ", lib.get_animation_list().size(), "; дорожка: ", lib.get_animation("Walk").track_get_path(0) if lib.has_animation("Walk") else "?")
 	var cam := Camera3D.new()
