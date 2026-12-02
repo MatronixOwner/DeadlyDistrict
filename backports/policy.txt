@@ -1,0 +1,16 @@
+mesa-vulkan-drivers:
+  Installed: (none)
+  Candidate: 22.3.6-1+deb12u2
+  Version table:
+     25.0.7-2~bpo12+1 100
+        100 http://deb.debian.org/debian bookworm-backports/main amd64 Packages
+     22.3.6-1+deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libgl1-mesa-dri:
+  Installed: (none)
+  Candidate: 22.3.6-1+deb12u2
+  Version table:
+     25.0.7-2~bpo12+1 100
+        100 http://deb.debian.org/debian bookworm-backports/main amd64 Packages
+     22.3.6-1+deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages

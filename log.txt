@@ -1,0 +1,550 @@
++ PK='xvfb xkb-data x11-xkb-utils xauth x11-utils libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools mesa-utils libegl1 libgl1 libgles2 libglx-mesa0 libegl-mesa0 libx11-6 libx11-xcb1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxext6 libxrender1 libxfixes3 libxxf86vm1 libsm6 libice6 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libasound2 libpulse0 libdbus-1-3 libudev1'
++ docker run --rm -v /home/runner/work/DeadlyDistrict/DeadlyDistrict/relay:/relay debian:12 bash -c $'\n  set -x\n  dpkg-query -W -f=\'${Package} ${Version}\\n\' > /relay/bookworm/base-packages.txt\n  apt-get update -q\n  apt-get install -y -q --download-only --no-install-recommends xvfb xkb-data x11-xkb-utils xauth x11-utils libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools mesa-utils libegl1 libgl1 libgles2 libglx-mesa0 libegl-mesa0 libx11-6 libx11-xcb1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxext6 libxrender1 libxfixes3 libxxf86vm1 libsm6 libice6 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libasound2 libpulse0 libdbus-1-3 libudev1 || echo APT_BOOKWORM_FAILED\n  cp /var/cache/apt/archives/*.deb /relay/bookworm/ ; rm -f /var/cache/apt/archives/*.deb\n  echo \'deb http://deb.debian.org/debian bookworm-backports main\' > /etc/apt/sources.list.d/bpo.list\n  apt-get update -q\n  apt-cache policy mesa-vulkan-drivers libgl1-mesa-dri > /relay/backports/policy.txt\n  apt-get install -y -q --download-only --no-install-recommends -t bookworm-backports mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 || echo APT_BACKPORTS_FAILED\n  cp /var/cache/apt/archives/*.deb /relay/backports/ || true\n  chmod -R a+rwX /relay\n'
+Unable to find image 'debian:12' locally
+12: Pulling from library/debian
+1e6e7ca511b9: Pulling fs layer
+1e6e7ca511b9: Download complete
+a7a804e60b84: Download complete
+1e6e7ca511b9: Pull complete
+Digest: sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+Status: Downloaded newer image for debian:12
++ dpkg-query -W '-f=${Package} ${Version}\n'
++ apt-get update -q
+Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [386 kB]
+Fetched 9424 kB in 1s (9924 kB/s)
+Reading package lists...
++ apt-get install -y -q --download-only --no-install-recommends xvfb xkb-data x11-xkb-utils xauth x11-utils libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools mesa-utils libegl1 libgl1 libgles2 libglx-mesa0 libegl-mesa0 libx11-6 libx11-xcb1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxext6 libxrender1 libxfixes3 libxxf86vm1 libsm6 libice6 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libasound2 libpulse0 libdbus-1-3 libudev1
+Reading package lists...
+Building dependency tree...
+Reading state information...
+libudev1 is already the newest version (252.39-1~deb12u2).
+The following additional packages will be installed:
+  fontconfig-config fonts-dejavu-core libasound2-data libasyncns0 libbrotli1
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm-nouveau2
+  libdrm-radeon1 libdrm2 libedit2 libelf1 libexpat1 libflac12 libfontenc1
+  libfreetype6 libgbm1 libglapi-mesa libglvnd0 libglx0 libgssapi-krb5-2
+  libicu72 libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libllvm15
+  libmp3lame0 libmpg123-0 libncursesw6 libnsl2 libogg0 libopus0 libpciaccess0
+  libpixman-1-0 libpng16-16 libpython3-stdlib libpython3.11-minimal
+  libpython3.11-stdlib libreadline8 libsensors-config libsensors5 libsndfile1
+  libsqlite3-0 libssl3 libtirpc-common libtirpc3 libunwind8 libvorbis0a
+  libvorbisenc2 libwayland-server0 libx11-data libxau6 libxaw7 libxcb-dri2-0
+  libxcb-dri3-0 libxcb-glx0 libxcb-present0 libxcb-randr0 libxcb-shape0
+  libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb1 libxcomposite1
+  libxdmcp6 libxfont2 libxft2 libxkbfile1 libxml2 libxmu6 libxmuu1 libxpm4
+  libxshmfence1 libxt6 libxtst6 libxv1 libxxf86dga1 libz3-4 media-types
+  mesa-utils-bin python3 python3-minimal python3.11 python3.11-minimal
+  readline-common x11-common xserver-common
+Suggested packages:
+  libasound2-plugins alsa-utils krb5-doc krb5-user opus-tools pciutils
+  pulseaudio lm-sensors python3-doc python3-tk python3-venv python3.11-venv
+  python3.11-doc binutils binfmt-support readline-doc
+Recommended packages:
+  alsa-ucm-conf alsa-topology-conf dbus krb5-locales libgpm2 ca-certificates
+  xfonts-base
+The following NEW packages will be installed:
+  fontconfig-config fonts-dejavu-core libasound2 libasound2-data libasyncns0
+  libbrotli1 libbsd0 libdbus-1-3 libdrm-amdgpu1 libdrm-common libdrm-intel1
+  libdrm-nouveau2 libdrm-radeon1 libdrm2 libedit2 libegl-mesa0 libegl1 libelf1
+  libexpat1 libflac12 libfontconfig1 libfontenc1 libfreetype6 libgbm1 libgl1
+  libgl1-mesa-dri libglapi-mesa libgles2 libglvnd0 libglx-mesa0 libglx0
+  libgssapi-krb5-2 libice6 libicu72 libk5crypto3 libkeyutils1 libkrb5-3
+  libkrb5support0 libllvm15 libmp3lame0 libmpg123-0 libncursesw6 libnsl2
+  libogg0 libopus0 libpciaccess0 libpixman-1-0 libpng16-16 libpulse0
+  libpython3-stdlib libpython3.11-minimal libpython3.11-stdlib libreadline8
+  libsensors-config libsensors5 libsm6 libsndfile1 libsqlite3-0 libssl3
+  libtirpc-common libtirpc3 libunwind8 libvorbis0a libvorbisenc2 libvulkan1
+  libwayland-client0 libwayland-cursor0 libwayland-egl1 libwayland-server0
+  libx11-6 libx11-data libx11-xcb1 libxau6 libxaw7 libxcb-dri2-0 libxcb-dri3-0
+  libxcb-glx0 libxcb-present0 libxcb-randr0 libxcb-shape0 libxcb-shm0
+  libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb1 libxcomposite1 libxcursor1
+  libxdmcp6 libxext6 libxfixes3 libxfont2 libxft2 libxi6 libxinerama1
+  libxkbcommon-x11-0 libxkbcommon0 libxkbfile1 libxml2 libxmu6 libxmuu1
+  libxpm4 libxrandr2 libxrender1 libxshmfence1 libxt6 libxtst6 libxv1
+  libxxf86dga1 libxxf86vm1 libz3-4 media-types mesa-utils mesa-utils-bin
+  mesa-vulkan-drivers python3 python3-minimal python3.11 python3.11-minimal
+  readline-common vulkan-tools x11-common x11-utils x11-xkb-utils xauth
+  xkb-data xserver-common xvfb
+0 upgraded, 127 newly installed, 0 to remove and 6 not upgraded.
+Need to get 84.2 MB of archives.
+After this operation, 324 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-minimal amd64 3.11.2-6+deb12u9 [821 kB]
+Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u5 [108 kB]
+Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11-minimal amd64 3.11.2-6+deb12u9 [2055 kB]
+Get:5 http://deb.debian.org/debian bookworm/main amd64 python3-minimal amd64 3.11.2-1+b1 [26.3 kB]
+Get:6 http://deb.debian.org/debian bookworm/main amd64 media-types all 10.0.0 [26.1 kB]
+Get:7 http://deb.debian.org/debian bookworm/main amd64 libncursesw6 amd64 6.4-4 [134 kB]
+Get:8 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+Get:9 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+Get:10 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+Get:11 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+Get:12 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+Get:13 http://deb.debian.org/debian bookworm/main amd64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+Get:14 http://deb.debian.org/debian bookworm/main amd64 libtirpc3 amd64 1.3.3+ds-1 [85.2 kB]
+Get:15 http://deb.debian.org/debian bookworm/main amd64 libnsl2 amd64 1.3.0-2 [39.5 kB]
+Get:16 http://deb.debian.org/debian bookworm/main amd64 readline-common all 8.2-1.3 [69.0 kB]
+Get:17 http://deb.debian.org/debian bookworm/main amd64 libreadline8 amd64 8.2-1.3 [166 kB]
+Get:18 http://deb.debian.org/debian bookworm/main amd64 libsqlite3-0 amd64 3.40.1-2+deb12u2 [839 kB]
+Get:19 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-stdlib amd64 3.11.2-6+deb12u9 [1798 kB]
+Get:20 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11 amd64 3.11.2-6+deb12u9 [575 kB]
+Get:21 http://deb.debian.org/debian bookworm/main amd64 libpython3-stdlib amd64 3.11.2-1+b1 [9312 B]
+Get:22 http://deb.debian.org/debian bookworm/main amd64 python3 amd64 3.11.2-1+b1 [26.3 kB]
+Get:23 http://deb.debian.org/debian bookworm/main amd64 fonts-dejavu-core all 2.37-6 [1068 kB]
+Get:24 http://deb.debian.org/debian bookworm/main amd64 fontconfig-config amd64 2.14.1-4 [315 kB]
+Get:25 http://deb.debian.org/debian bookworm/main amd64 libasound2-data all 1.2.8-1 [20.5 kB]
+Get:26 http://deb.debian.org/debian bookworm/main amd64 libasound2 amd64 1.2.8-1+b1 [362 kB]
+Get:27 http://deb.debian.org/debian bookworm/main amd64 libasyncns0 amd64 0.8-6+b3 [12.9 kB]
+Get:28 http://deb.debian.org/debian-security bookworm-security/main amd64 libbrotli1 amd64 1.0.9-2+deb12u1 [275 kB]
+Get:29 http://deb.debian.org/debian bookworm/main amd64 libbsd0 amd64 0.11.7-2 [117 kB]
+Get:30 http://deb.debian.org/debian bookworm/main amd64 libdbus-1-3 amd64 1.14.10-1~deb12u1 [201 kB]
+Get:31 http://deb.debian.org/debian bookworm/main amd64 libdrm-common all 2.4.114-1 [7112 B]
+Get:32 http://deb.debian.org/debian bookworm/main amd64 libdrm2 amd64 2.4.114-1+b1 [37.5 kB]
+Get:33 http://deb.debian.org/debian bookworm/main amd64 libdrm-amdgpu1 amd64 2.4.114-1+b1 [20.9 kB]
+Get:34 http://deb.debian.org/debian bookworm/main amd64 libpciaccess0 amd64 0.17-2 [51.4 kB]
+Get:35 http://deb.debian.org/debian bookworm/main amd64 libdrm-intel1 amd64 2.4.114-1+b1 [64.0 kB]
+Get:36 http://deb.debian.org/debian bookworm/main amd64 libdrm-nouveau2 amd64 2.4.114-1+b1 [19.1 kB]
+Get:37 http://deb.debian.org/debian bookworm/main amd64 libdrm-radeon1 amd64 2.4.114-1+b1 [21.8 kB]
+Get:38 http://deb.debian.org/debian bookworm/main amd64 libedit2 amd64 3.1-20221030-2 [93.0 kB]
+Get:39 http://deb.debian.org/debian bookworm/main amd64 libwayland-server0 amd64 1.21.0-1 [35.9 kB]
+Get:40 http://deb.debian.org/debian bookworm/main amd64 libgbm1 amd64 22.3.6-1+deb12u2 [38.1 kB]
+Get:41 http://deb.debian.org/debian bookworm/main amd64 libglapi-mesa amd64 22.3.6-1+deb12u2 [35.9 kB]
+Get:42 http://deb.debian.org/debian bookworm/main amd64 libwayland-client0 amd64 1.21.0-1 [28.3 kB]
+Get:43 http://deb.debian.org/debian bookworm/main amd64 libxau6 amd64 1:1.0.9-1 [19.7 kB]
+Get:44 http://deb.debian.org/debian bookworm/main amd64 libxdmcp6 amd64 1:1.1.2-3 [26.3 kB]
+Get:45 http://deb.debian.org/debian bookworm/main amd64 libxcb1 amd64 1.15-1 [144 kB]
+Get:46 http://deb.debian.org/debian bookworm/main amd64 libx11-data all 2:1.8.4-2+deb12u2 [292 kB]
+Get:47 http://deb.debian.org/debian bookworm/main amd64 libx11-6 amd64 2:1.8.4-2+deb12u2 [760 kB]
+Get:48 http://deb.debian.org/debian bookworm/main amd64 libx11-xcb1 amd64 2:1.8.4-2+deb12u2 [192 kB]
+Get:49 http://deb.debian.org/debian bookworm/main amd64 libxcb-dri2-0 amd64 1.15-1 [107 kB]
+Get:50 http://deb.debian.org/debian bookworm/main amd64 libxcb-dri3-0 amd64 1.15-1 [107 kB]
+Get:51 http://deb.debian.org/debian bookworm/main amd64 libxcb-present0 amd64 1.15-1 [105 kB]
+Get:52 http://deb.debian.org/debian bookworm/main amd64 libxcb-randr0 amd64 1.15-1 [117 kB]
+Get:53 http://deb.debian.org/debian bookworm/main amd64 libxcb-sync1 amd64 1.15-1 [109 kB]
+Get:54 http://deb.debian.org/debian bookworm/main amd64 libxcb-xfixes0 amd64 1.15-1 [109 kB]
+Get:55 http://deb.debian.org/debian bookworm/main amd64 libxshmfence1 amd64 1.3-1 [8820 B]
+Get:56 http://deb.debian.org/debian bookworm/main amd64 libegl-mesa0 amd64 22.3.6-1+deb12u2 [114 kB]
+Get:57 http://deb.debian.org/debian bookworm/main amd64 libelf1 amd64 0.188-2.1 [174 kB]
+Get:58 http://deb.debian.org/debian bookworm/main amd64 libogg0 amd64 1.3.5-3 [23.4 kB]
+Get:59 http://deb.debian.org/debian bookworm/main amd64 libflac12 amd64 1.4.2+ds-2 [198 kB]
+Get:60 http://deb.debian.org/debian-security bookworm-security/main amd64 libpng16-16 amd64 1.6.39-2+deb12u6 [277 kB]
+Get:61 http://deb.debian.org/debian bookworm/main amd64 libfreetype6 amd64 2.12.1+dfsg-5+deb12u4 [398 kB]
+Get:62 http://deb.debian.org/debian bookworm/main amd64 libfontconfig1 amd64 2.14.1-4 [386 kB]
+Get:63 http://deb.debian.org/debian bookworm/main amd64 libfontenc1 amd64 1:1.1.4-1 [24.3 kB]
+Get:64 http://deb.debian.org/debian bookworm/main amd64 libglvnd0 amd64 1.6.0-1 [51.8 kB]
+Get:65 http://deb.debian.org/debian bookworm/main amd64 libxcb-glx0 amd64 1.15-1 [122 kB]
+Get:66 http://deb.debian.org/debian bookworm/main amd64 libxcb-shm0 amd64 1.15-1 [105 kB]
+Get:67 http://deb.debian.org/debian bookworm/main amd64 libxext6 amd64 2:1.3.4-1+b1 [52.9 kB]
+Get:68 http://deb.debian.org/debian bookworm/main amd64 libxfixes3 amd64 1:6.0.0-2 [22.7 kB]
+Get:69 http://deb.debian.org/debian bookworm/main amd64 libxxf86vm1 amd64 1:1.1.4-1+b2 [20.8 kB]
+Get:70 http://deb.debian.org/debian bookworm/main amd64 libicu72 amd64 72.1-3+deb12u1 [9376 kB]
+Get:71 http://deb.debian.org/debian bookworm/main amd64 libxml2 amd64 2.9.14+dfsg-1.3~deb12u6 [689 kB]
+Get:72 http://deb.debian.org/debian bookworm/main amd64 libz3-4 amd64 4.8.12-3.1 [7216 kB]
+Get:73 http://deb.debian.org/debian bookworm/main amd64 libllvm15 amd64 1:15.0.6-4+b1 [23.1 MB]
+Get:74 http://deb.debian.org/debian bookworm/main amd64 libsensors-config all 1:3.6.0-7.1 [14.3 kB]
+Get:75 http://deb.debian.org/debian bookworm/main amd64 libsensors5 amd64 1:3.6.0-7.1 [34.2 kB]
+Get:76 http://deb.debian.org/debian bookworm/main amd64 libgl1-mesa-dri amd64 22.3.6-1+deb12u2 [7240 kB]
+Get:77 http://deb.debian.org/debian bookworm/main amd64 libglx-mesa0 amd64 22.3.6-1+deb12u2 [148 kB]
+Get:78 http://deb.debian.org/debian bookworm/main amd64 libglx0 amd64 1.6.0-1 [34.4 kB]
+Get:79 http://deb.debian.org/debian bookworm/main amd64 libgl1 amd64 1.6.0-1 [88.4 kB]
+Get:80 http://deb.debian.org/debian bookworm/main amd64 libgles2 amd64 1.6.0-1 [16.8 kB]
+Get:81 http://deb.debian.org/debian bookworm/main amd64 x11-common all 1:7.7+23 [252 kB]
+Get:82 http://deb.debian.org/debian bookworm/main amd64 libice6 amd64 2:1.0.10-1 [58.5 kB]
+Get:83 http://deb.debian.org/debian bookworm/main amd64 libmp3lame0 amd64 3.100-6 [365 kB]
+Get:84 http://deb.debian.org/debian bookworm/main amd64 libmpg123-0 amd64 1.31.2-1+deb12u1 [147 kB]
+Get:85 http://deb.debian.org/debian bookworm/main amd64 libopus0 amd64 1.3.1-3 [195 kB]
+Get:86 http://deb.debian.org/debian bookworm/main amd64 libpixman-1-0 amd64 0.42.2-1 [546 kB]
+Get:87 http://deb.debian.org/debian bookworm/main amd64 libvorbis0a amd64 1.3.7-1 [93.0 kB]
+Get:88 http://deb.debian.org/debian bookworm/main amd64 libvorbisenc2 amd64 1.3.7-1 [80.6 kB]
+Get:89 http://deb.debian.org/debian bookworm/main amd64 libsndfile1 amd64 1.2.0-1+deb12u1 [197 kB]
+Get:90 http://deb.debian.org/debian bookworm/main amd64 libpulse0 amd64 16.1+dfsg1-2+b1 [274 kB]
+Get:91 http://deb.debian.org/debian bookworm/main amd64 libsm6 amd64 2:1.2.3-1 [35.1 kB]
+Get:92 http://deb.debian.org/debian bookworm/main amd64 libunwind8 amd64 1.6.2-3 [51.2 kB]
+Get:93 http://deb.debian.org/debian bookworm/main amd64 libvulkan1 amd64 1.3.239.0-1 [116 kB]
+Get:94 http://deb.debian.org/debian bookworm/main amd64 libwayland-cursor0 amd64 1.21.0-1 [14.4 kB]
+Get:95 http://deb.debian.org/debian bookworm/main amd64 libwayland-egl1 amd64 1.21.0-1 [8640 B]
+Get:96 http://deb.debian.org/debian bookworm/main amd64 libxt6 amd64 1:1.2.1-1.1 [186 kB]
+Get:97 http://deb.debian.org/debian bookworm/main amd64 libxmu6 amd64 2:1.1.3-3 [60.1 kB]
+Get:98 http://deb.debian.org/debian bookworm/main amd64 libxpm4 amd64 1:3.5.12-1.1+deb12u1 [48.6 kB]
+Get:99 http://deb.debian.org/debian bookworm/main amd64 libxaw7 amd64 2:1.0.14-1 [201 kB]
+Get:100 http://deb.debian.org/debian bookworm/main amd64 libxcb-shape0 amd64 1.15-1 [106 kB]
+Get:101 http://deb.debian.org/debian bookworm/main amd64 libxcb-xkb1 amd64 1.15-1 [129 kB]
+Get:102 http://deb.debian.org/debian bookworm/main amd64 libxcomposite1 amd64 1:0.4.5-1 [16.6 kB]
+Get:103 http://deb.debian.org/debian bookworm/main amd64 libxrender1 amd64 1:0.9.10-1.1 [33.2 kB]
+Get:104 http://deb.debian.org/debian bookworm/main amd64 libxcursor1 amd64 1:1.2.1-1 [40.9 kB]
+Get:105 http://deb.debian.org/debian-security bookworm-security/main amd64 libxfont2 amd64 1:2.0.6-1+deb12u1 [132 kB]
+Get:106 http://deb.debian.org/debian bookworm/main amd64 libxft2 amd64 2.3.6-1 [61.8 kB]
+Get:107 http://deb.debian.org/debian bookworm/main amd64 libxi6 amd64 2:1.8-1+b1 [84.2 kB]
+Get:108 http://deb.debian.org/debian bookworm/main amd64 libxinerama1 amd64 2:1.1.4-3 [17.8 kB]
+Get:109 http://deb.debian.org/debian bookworm/main amd64 xkb-data all 2.35.1-1 [764 kB]
+Get:110 http://deb.debian.org/debian bookworm/main amd64 libxkbcommon0 amd64 1.5.0-1 [106 kB]
+Get:111 http://deb.debian.org/debian bookworm/main amd64 libxkbcommon-x11-0 amd64 1.5.0-1 [15.6 kB]
+Get:112 http://deb.debian.org/debian bookworm/main amd64 libxkbfile1 amd64 1:1.1.0-1 [75.2 kB]
+Get:113 http://deb.debian.org/debian bookworm/main amd64 libxmuu1 amd64 2:1.1.3-3 [23.9 kB]
+Get:114 http://deb.debian.org/debian bookworm/main amd64 libxrandr2 amd64 2:1.5.2-2+b1 [39.2 kB]
+Get:115 http://deb.debian.org/debian bookworm/main amd64 libxtst6 amd64 2:1.2.3-1.1 [28.0 kB]
+Get:116 http://deb.debian.org/debian bookworm/main amd64 libxv1 amd64 2:1.0.11-1.1 [24.8 kB]
+Get:117 http://deb.debian.org/debian bookworm/main amd64 libxxf86dga1 amd64 2:1.1.5-1 [22.1 kB]
+Get:118 http://deb.debian.org/debian bookworm/main amd64 libegl1 amd64 1.6.0-1 [33.7 kB]
+Get:119 http://deb.debian.org/debian bookworm/main amd64 mesa-utils-bin amd64 8.5.0-1 [53.3 kB]
+Get:120 http://deb.debian.org/debian bookworm/main amd64 mesa-utils amd64 8.5.0-1 [955 kB]
+Get:121 http://deb.debian.org/debian bookworm/main amd64 mesa-vulkan-drivers amd64 22.3.6-1+deb12u2 [8001 kB]
+Get:122 http://deb.debian.org/debian bookworm/main amd64 vulkan-tools amd64 1.3.239.0+dfsg1-1 [242 kB]
+Get:123 http://deb.debian.org/debian bookworm/main amd64 x11-utils amd64 7.7+5 [202 kB]
+Get:124 http://deb.debian.org/debian bookworm/main amd64 x11-xkb-utils amd64 7.7+7 [165 kB]
+Get:125 http://deb.debian.org/debian bookworm/main amd64 xauth amd64 1:1.1.2-1 [36.0 kB]
+Get:126 http://deb.debian.org/debian-security bookworm-security/main amd64 xserver-common all 2:21.1.7-3+deb12u13 [2384 kB]
+Get:127 http://deb.debian.org/debian-security bookworm-security/main amd64 xvfb amd64 2:21.1.7-3+deb12u13 [3154 kB]
+Fetched 84.2 MB in 1s (162 MB/s)
+Download complete and in download only mode
++ cp /var/cache/apt/archives/fontconfig-config_2.14.1-4_amd64.deb /var/cache/apt/archives/fonts-dejavu-core_2.37-6_all.deb /var/cache/apt/archives/libasound2-data_1.2.8-1_all.deb /var/cache/apt/archives/libasound2_1.2.8-1+b1_amd64.deb /var/cache/apt/archives/libasyncns0_0.8-6+b3_amd64.deb /var/cache/apt/archives/libbrotli1_1.0.9-2+deb12u1_amd64.deb /var/cache/apt/archives/libbsd0_0.11.7-2_amd64.deb /var/cache/apt/archives/libdbus-1-3_1.14.10-1~deb12u1_amd64.deb /var/cache/apt/archives/libdrm-amdgpu1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-common_2.4.114-1_all.deb /var/cache/apt/archives/libdrm-intel1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-nouveau2_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-radeon1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm2_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libedit2_3.1-20221030-2_amd64.deb /var/cache/apt/archives/libegl-mesa0_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libegl1_1.6.0-1_amd64.deb /var/cache/apt/archives/libelf1_0.188-2.1_amd64.deb /var/cache/apt/archives/libexpat1_2.5.0-1+deb12u5_amd64.deb /var/cache/apt/archives/libflac12_1.4.2+ds-2_amd64.deb /var/cache/apt/archives/libfontconfig1_2.14.1-4_amd64.deb /var/cache/apt/archives/libfontenc1_1%3a1.1.4-1_amd64.deb /var/cache/apt/archives/libfreetype6_2.12.1+dfsg-5+deb12u4_amd64.deb /var/cache/apt/archives/libgbm1_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgl1-mesa-dri_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgl1_1.6.0-1_amd64.deb /var/cache/apt/archives/libglapi-mesa_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgles2_1.6.0-1_amd64.deb /var/cache/apt/archives/libglvnd0_1.6.0-1_amd64.deb /var/cache/apt/archives/libglx-mesa0_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libglx0_1.6.0-1_amd64.deb /var/cache/apt/archives/libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libice6_2%3a1.0.10-1_amd64.deb /var/cache/apt/archives/libicu72_72.1-3+deb12u1_amd64.deb /var/cache/apt/archives/libk5crypto3_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libkeyutils1_1.6.3-2_amd64.deb /var/cache/apt/archives/libkrb5-3_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libkrb5support0_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libllvm15_1%3a15.0.6-4+b1_amd64.deb /var/cache/apt/archives/libmp3lame0_3.100-6_amd64.deb /var/cache/apt/archives/libmpg123-0_1.31.2-1+deb12u1_amd64.deb /var/cache/apt/archives/libncursesw6_6.4-4_amd64.deb /var/cache/apt/archives/libnsl2_1.3.0-2_amd64.deb /var/cache/apt/archives/libogg0_1.3.5-3_amd64.deb /var/cache/apt/archives/libopus0_1.3.1-3_amd64.deb /var/cache/apt/archives/libpciaccess0_0.17-2_amd64.deb /var/cache/apt/archives/libpixman-1-0_0.42.2-1_amd64.deb /var/cache/apt/archives/libpng16-16_1.6.39-2+deb12u6_amd64.deb /var/cache/apt/archives/libpulse0_16.1+dfsg1-2+b1_amd64.deb /var/cache/apt/archives/libpython3-stdlib_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/libreadline8_8.2-1.3_amd64.deb /var/cache/apt/archives/libsensors-config_1%3a3.6.0-7.1_all.deb /var/cache/apt/archives/libsensors5_1%3a3.6.0-7.1_amd64.deb /var/cache/apt/archives/libsm6_2%3a1.2.3-1_amd64.deb /var/cache/apt/archives/libsndfile1_1.2.0-1+deb12u1_amd64.deb /var/cache/apt/archives/libsqlite3-0_3.40.1-2+deb12u2_amd64.deb /var/cache/apt/archives/libssl3_3.0.22-1~deb12u2_amd64.deb /var/cache/apt/archives/libtirpc-common_1.3.3+ds-1_all.deb /var/cache/apt/archives/libtirpc3_1.3.3+ds-1_amd64.deb /var/cache/apt/archives/libunwind8_1.6.2-3_amd64.deb /var/cache/apt/archives/libvorbis0a_1.3.7-1_amd64.deb /var/cache/apt/archives/libvorbisenc2_1.3.7-1_amd64.deb /var/cache/apt/archives/libvulkan1_1.3.239.0-1_amd64.deb /var/cache/apt/archives/libwayland-client0_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-cursor0_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-egl1_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-server0_1.21.0-1_amd64.deb /var/cache/apt/archives/libx11-6_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libx11-data_2%3a1.8.4-2+deb12u2_all.deb /var/cache/apt/archives/libx11-xcb1_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libxau6_1%3a1.0.9-1_amd64.deb /var/cache/apt/archives/libxaw7_2%3a1.0.14-1_amd64.deb /var/cache/apt/archives/libxcb-dri2-0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-dri3-0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-glx0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-present0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-randr0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-shape0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-shm0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-sync1_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-xfixes0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-xkb1_1.15-1_amd64.deb /var/cache/apt/archives/libxcb1_1.15-1_amd64.deb /var/cache/apt/archives/libxcomposite1_1%3a0.4.5-1_amd64.deb /var/cache/apt/archives/libxcursor1_1%3a1.2.1-1_amd64.deb /var/cache/apt/archives/libxdmcp6_1%3a1.1.2-3_amd64.deb /var/cache/apt/archives/libxext6_2%3a1.3.4-1+b1_amd64.deb /var/cache/apt/archives/libxfixes3_1%3a6.0.0-2_amd64.deb /var/cache/apt/archives/libxfont2_1%3a2.0.6-1+deb12u1_amd64.deb /var/cache/apt/archives/libxft2_2.3.6-1_amd64.deb /var/cache/apt/archives/libxi6_2%3a1.8-1+b1_amd64.deb /var/cache/apt/archives/libxinerama1_2%3a1.1.4-3_amd64.deb /var/cache/apt/archives/libxkbcommon-x11-0_1.5.0-1_amd64.deb /var/cache/apt/archives/libxkbcommon0_1.5.0-1_amd64.deb /var/cache/apt/archives/libxkbfile1_1%3a1.1.0-1_amd64.deb /var/cache/apt/archives/libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb /var/cache/apt/archives/libxmu6_2%3a1.1.3-3_amd64.deb /var/cache/apt/archives/libxmuu1_2%3a1.1.3-3_amd64.deb /var/cache/apt/archives/libxpm4_1%3a3.5.12-1.1+deb12u1_amd64.deb /var/cache/apt/archives/libxrandr2_2%3a1.5.2-2+b1_amd64.deb /var/cache/apt/archives/libxrender1_1%3a0.9.10-1.1_amd64.deb /var/cache/apt/archives/libxshmfence1_1.3-1_amd64.deb /var/cache/apt/archives/libxt6_1%3a1.2.1-1.1_amd64.deb /var/cache/apt/archives/libxtst6_2%3a1.2.3-1.1_amd64.deb /var/cache/apt/archives/libxv1_2%3a1.0.11-1.1_amd64.deb /var/cache/apt/archives/libxxf86dga1_2%3a1.1.5-1_amd64.deb /var/cache/apt/archives/libxxf86vm1_1%3a1.1.4-1+b2_amd64.deb /var/cache/apt/archives/libz3-4_4.8.12-3.1_amd64.deb /var/cache/apt/archives/media-types_10.0.0_all.deb /var/cache/apt/archives/mesa-utils-bin_8.5.0-1_amd64.deb /var/cache/apt/archives/mesa-utils_8.5.0-1_amd64.deb /var/cache/apt/archives/mesa-vulkan-drivers_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/python3-minimal_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/python3.11-minimal_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/python3.11_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/python3_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/readline-common_8.2-1.3_all.deb /var/cache/apt/archives/vulkan-tools_1.3.239.0+dfsg1-1_amd64.deb /var/cache/apt/archives/x11-common_1%3a7.7+23_all.deb /var/cache/apt/archives/x11-utils_7.7+5_amd64.deb /var/cache/apt/archives/x11-xkb-utils_7.7+7_amd64.deb /var/cache/apt/archives/xauth_1%3a1.1.2-1_amd64.deb /var/cache/apt/archives/xkb-data_2.35.1-1_all.deb /var/cache/apt/archives/xserver-common_2%3a21.1.7-3+deb12u13_all.deb /var/cache/apt/archives/xvfb_2%3a21.1.7-3+deb12u13_amd64.deb /relay/bookworm/
++ rm -f /var/cache/apt/archives/fontconfig-config_2.14.1-4_amd64.deb /var/cache/apt/archives/fonts-dejavu-core_2.37-6_all.deb /var/cache/apt/archives/libasound2-data_1.2.8-1_all.deb /var/cache/apt/archives/libasound2_1.2.8-1+b1_amd64.deb /var/cache/apt/archives/libasyncns0_0.8-6+b3_amd64.deb /var/cache/apt/archives/libbrotli1_1.0.9-2+deb12u1_amd64.deb /var/cache/apt/archives/libbsd0_0.11.7-2_amd64.deb /var/cache/apt/archives/libdbus-1-3_1.14.10-1~deb12u1_amd64.deb /var/cache/apt/archives/libdrm-amdgpu1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-common_2.4.114-1_all.deb /var/cache/apt/archives/libdrm-intel1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-nouveau2_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm-radeon1_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libdrm2_2.4.114-1+b1_amd64.deb /var/cache/apt/archives/libedit2_3.1-20221030-2_amd64.deb /var/cache/apt/archives/libegl-mesa0_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libegl1_1.6.0-1_amd64.deb /var/cache/apt/archives/libelf1_0.188-2.1_amd64.deb /var/cache/apt/archives/libexpat1_2.5.0-1+deb12u5_amd64.deb /var/cache/apt/archives/libflac12_1.4.2+ds-2_amd64.deb /var/cache/apt/archives/libfontconfig1_2.14.1-4_amd64.deb /var/cache/apt/archives/libfontenc1_1%3a1.1.4-1_amd64.deb /var/cache/apt/archives/libfreetype6_2.12.1+dfsg-5+deb12u4_amd64.deb /var/cache/apt/archives/libgbm1_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgl1-mesa-dri_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgl1_1.6.0-1_amd64.deb /var/cache/apt/archives/libglapi-mesa_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libgles2_1.6.0-1_amd64.deb /var/cache/apt/archives/libglvnd0_1.6.0-1_amd64.deb /var/cache/apt/archives/libglx-mesa0_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/libglx0_1.6.0-1_amd64.deb /var/cache/apt/archives/libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libice6_2%3a1.0.10-1_amd64.deb /var/cache/apt/archives/libicu72_72.1-3+deb12u1_amd64.deb /var/cache/apt/archives/libk5crypto3_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libkeyutils1_1.6.3-2_amd64.deb /var/cache/apt/archives/libkrb5-3_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libkrb5support0_1.20.1-2+deb12u5_amd64.deb /var/cache/apt/archives/libllvm15_1%3a15.0.6-4+b1_amd64.deb /var/cache/apt/archives/libmp3lame0_3.100-6_amd64.deb /var/cache/apt/archives/libmpg123-0_1.31.2-1+deb12u1_amd64.deb /var/cache/apt/archives/libncursesw6_6.4-4_amd64.deb /var/cache/apt/archives/libnsl2_1.3.0-2_amd64.deb /var/cache/apt/archives/libogg0_1.3.5-3_amd64.deb /var/cache/apt/archives/libopus0_1.3.1-3_amd64.deb /var/cache/apt/archives/libpciaccess0_0.17-2_amd64.deb /var/cache/apt/archives/libpixman-1-0_0.42.2-1_amd64.deb /var/cache/apt/archives/libpng16-16_1.6.39-2+deb12u6_amd64.deb /var/cache/apt/archives/libpulse0_16.1+dfsg1-2+b1_amd64.deb /var/cache/apt/archives/libpython3-stdlib_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/libreadline8_8.2-1.3_amd64.deb /var/cache/apt/archives/libsensors-config_1%3a3.6.0-7.1_all.deb /var/cache/apt/archives/libsensors5_1%3a3.6.0-7.1_amd64.deb /var/cache/apt/archives/libsm6_2%3a1.2.3-1_amd64.deb /var/cache/apt/archives/libsndfile1_1.2.0-1+deb12u1_amd64.deb /var/cache/apt/archives/libsqlite3-0_3.40.1-2+deb12u2_amd64.deb /var/cache/apt/archives/libssl3_3.0.22-1~deb12u2_amd64.deb /var/cache/apt/archives/libtirpc-common_1.3.3+ds-1_all.deb /var/cache/apt/archives/libtirpc3_1.3.3+ds-1_amd64.deb /var/cache/apt/archives/libunwind8_1.6.2-3_amd64.deb /var/cache/apt/archives/libvorbis0a_1.3.7-1_amd64.deb /var/cache/apt/archives/libvorbisenc2_1.3.7-1_amd64.deb /var/cache/apt/archives/libvulkan1_1.3.239.0-1_amd64.deb /var/cache/apt/archives/libwayland-client0_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-cursor0_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-egl1_1.21.0-1_amd64.deb /var/cache/apt/archives/libwayland-server0_1.21.0-1_amd64.deb /var/cache/apt/archives/libx11-6_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libx11-data_2%3a1.8.4-2+deb12u2_all.deb /var/cache/apt/archives/libx11-xcb1_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libxau6_1%3a1.0.9-1_amd64.deb /var/cache/apt/archives/libxaw7_2%3a1.0.14-1_amd64.deb /var/cache/apt/archives/libxcb-dri2-0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-dri3-0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-glx0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-present0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-randr0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-shape0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-shm0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-sync1_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-xfixes0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-xkb1_1.15-1_amd64.deb /var/cache/apt/archives/libxcb1_1.15-1_amd64.deb /var/cache/apt/archives/libxcomposite1_1%3a0.4.5-1_amd64.deb /var/cache/apt/archives/libxcursor1_1%3a1.2.1-1_amd64.deb /var/cache/apt/archives/libxdmcp6_1%3a1.1.2-3_amd64.deb /var/cache/apt/archives/libxext6_2%3a1.3.4-1+b1_amd64.deb /var/cache/apt/archives/libxfixes3_1%3a6.0.0-2_amd64.deb /var/cache/apt/archives/libxfont2_1%3a2.0.6-1+deb12u1_amd64.deb /var/cache/apt/archives/libxft2_2.3.6-1_amd64.deb /var/cache/apt/archives/libxi6_2%3a1.8-1+b1_amd64.deb /var/cache/apt/archives/libxinerama1_2%3a1.1.4-3_amd64.deb /var/cache/apt/archives/libxkbcommon-x11-0_1.5.0-1_amd64.deb /var/cache/apt/archives/libxkbcommon0_1.5.0-1_amd64.deb /var/cache/apt/archives/libxkbfile1_1%3a1.1.0-1_amd64.deb /var/cache/apt/archives/libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb /var/cache/apt/archives/libxmu6_2%3a1.1.3-3_amd64.deb /var/cache/apt/archives/libxmuu1_2%3a1.1.3-3_amd64.deb /var/cache/apt/archives/libxpm4_1%3a3.5.12-1.1+deb12u1_amd64.deb /var/cache/apt/archives/libxrandr2_2%3a1.5.2-2+b1_amd64.deb /var/cache/apt/archives/libxrender1_1%3a0.9.10-1.1_amd64.deb /var/cache/apt/archives/libxshmfence1_1.3-1_amd64.deb /var/cache/apt/archives/libxt6_1%3a1.2.1-1.1_amd64.deb /var/cache/apt/archives/libxtst6_2%3a1.2.3-1.1_amd64.deb /var/cache/apt/archives/libxv1_2%3a1.0.11-1.1_amd64.deb /var/cache/apt/archives/libxxf86dga1_2%3a1.1.5-1_amd64.deb /var/cache/apt/archives/libxxf86vm1_1%3a1.1.4-1+b2_amd64.deb /var/cache/apt/archives/libz3-4_4.8.12-3.1_amd64.deb /var/cache/apt/archives/media-types_10.0.0_all.deb /var/cache/apt/archives/mesa-utils-bin_8.5.0-1_amd64.deb /var/cache/apt/archives/mesa-utils_8.5.0-1_amd64.deb /var/cache/apt/archives/mesa-vulkan-drivers_22.3.6-1+deb12u2_amd64.deb /var/cache/apt/archives/python3-minimal_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/python3.11-minimal_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/python3.11_3.11.2-6+deb12u9_amd64.deb /var/cache/apt/archives/python3_3.11.2-1+b1_amd64.deb /var/cache/apt/archives/readline-common_8.2-1.3_all.deb /var/cache/apt/archives/vulkan-tools_1.3.239.0+dfsg1-1_amd64.deb /var/cache/apt/archives/x11-common_1%3a7.7+23_all.deb /var/cache/apt/archives/x11-utils_7.7+5_amd64.deb /var/cache/apt/archives/x11-xkb-utils_7.7+7_amd64.deb /var/cache/apt/archives/xauth_1%3a1.1.2-1_amd64.deb /var/cache/apt/archives/xkb-data_2.35.1-1_all.deb /var/cache/apt/archives/xserver-common_2%3a21.1.7-3+deb12u13_all.deb /var/cache/apt/archives/xvfb_2%3a21.1.7-3+deb12u13_amd64.deb
++ echo 'deb http://deb.debian.org/debian bookworm-backports main'
++ apt-get update -q
+Get:1 http://deb.debian.org/debian bookworm-backports InRelease [59.4 kB]
+Hit:2 http://deb.debian.org/debian bookworm InRelease
+Hit:3 http://deb.debian.org/debian bookworm-updates InRelease
+Hit:4 http://deb.debian.org/debian-security bookworm-security InRelease
+Get:5 http://deb.debian.org/debian bookworm-backports/main amd64 Packages [300 kB]
+Fetched 360 kB in 0s (1798 kB/s)
+Reading package lists...
++ apt-cache policy mesa-vulkan-drivers libgl1-mesa-dri
++ apt-get install -y -q --download-only --no-install-recommends -t bookworm-backports mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libedit2 libelf1
+  libexpat1 libgbm1 libicu72 libllvm15 libpciaccess0 libsensors-config
+  libsensors5 libvulkan1 libwayland-client0 libwayland-server0 libx11-6
+  libx11-data libx11-xcb1 libxau6 libxcb-dri3-0 libxcb-glx0 libxcb-present0
+  libxcb-randr0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb1 libxdmcp6
+  libxext6 libxml2 libxshmfence1 libxxf86vm1 libz3-4 mesa-libgallium
+Suggested packages:
+  pciutils lm-sensors
+The following NEW packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libedit2
+  libegl-mesa0 libelf1 libexpat1 libgbm1 libgl1-mesa-dri libglx-mesa0 libicu72
+  libllvm15 libpciaccess0 libsensors-config libsensors5 libvulkan1
+  libwayland-client0 libwayland-server0 libx11-6 libx11-data libx11-xcb1
+  libxau6 libxcb-dri3-0 libxcb-glx0 libxcb-present0 libxcb-randr0 libxcb-shm0
+  libxcb-sync1 libxcb-xfixes0 libxcb1 libxdmcp6 libxext6 libxml2 libxshmfence1
+  libxxf86vm1 libz3-4 mesa-libgallium mesa-vulkan-drivers
+0 upgraded, 40 newly installed, 0 to remove and 14 not upgraded.
+Need to get 64.9 MB of archives.
+After this operation, 297 MB of additional disk space will be used.
+Get:1 http://deb.debian.org/debian bookworm/main amd64 libbsd0 amd64 0.11.7-2 [117 kB]
+Get:2 http://deb.debian.org/debian bookworm-backports/main amd64 libdrm-common all 2.4.123-1~bpo12+1 [8164 B]
+Get:3 http://deb.debian.org/debian bookworm-backports/main amd64 libdrm2 amd64 2.4.123-1~bpo12+1 [38.6 kB]
+Get:4 http://deb.debian.org/debian bookworm-backports/main amd64 libdrm-amdgpu1 amd64 2.4.123-1~bpo12+1 [21.9 kB]
+Get:5 http://deb.debian.org/debian bookworm/main amd64 libpciaccess0 amd64 0.17-2 [51.4 kB]
+Get:6 http://deb.debian.org/debian bookworm-backports/main amd64 libdrm-intel1 amd64 2.4.123-1~bpo12+1 [63.4 kB]
+Get:7 http://deb.debian.org/debian bookworm/main amd64 libedit2 amd64 3.1-20221030-2 [93.0 kB]
+Get:8 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u5 [108 kB]
+Get:9 http://deb.debian.org/debian bookworm-backports/main amd64 libwayland-server0 amd64 1.23.0-1~bpo12+1 [33.8 kB]
+Get:10 http://deb.debian.org/debian bookworm-backports/main amd64 libelf1 amd64 0.192-4~bpo12+1 [188 kB]
+Get:11 http://deb.debian.org/debian bookworm/main amd64 libicu72 amd64 72.1-3+deb12u1 [9376 kB]
+Get:12 http://deb.debian.org/debian bookworm/main amd64 libxml2 amd64 2.9.14+dfsg-1.3~deb12u6 [689 kB]
+Get:13 http://deb.debian.org/debian bookworm/main amd64 libz3-4 amd64 4.8.12-3.1 [7216 kB]
+Get:14 http://deb.debian.org/debian bookworm/main amd64 libllvm15 amd64 1:15.0.6-4+b1 [23.1 MB]
+Get:15 http://deb.debian.org/debian bookworm/main amd64 libsensors-config all 1:3.6.0-7.1 [14.3 kB]
+Get:16 http://deb.debian.org/debian bookworm/main amd64 libsensors5 amd64 1:3.6.0-7.1 [34.2 kB]
+Get:17 http://deb.debian.org/debian bookworm/main amd64 libxau6 amd64 1:1.0.9-1 [19.7 kB]
+Get:18 http://deb.debian.org/debian bookworm/main amd64 libxdmcp6 amd64 1:1.1.2-3 [26.3 kB]
+Get:19 http://deb.debian.org/debian bookworm/main amd64 libxcb1 amd64 1.15-1 [144 kB]
+Get:20 http://deb.debian.org/debian bookworm/main amd64 libx11-data all 2:1.8.4-2+deb12u2 [292 kB]
+Get:21 http://deb.debian.org/debian bookworm/main amd64 libx11-6 amd64 2:1.8.4-2+deb12u2 [760 kB]
+Get:22 http://deb.debian.org/debian bookworm/main amd64 libx11-xcb1 amd64 2:1.8.4-2+deb12u2 [192 kB]
+Get:23 http://deb.debian.org/debian bookworm/main amd64 libxcb-dri3-0 amd64 1.15-1 [107 kB]
+Get:24 http://deb.debian.org/debian bookworm/main amd64 libxcb-present0 amd64 1.15-1 [105 kB]
+Get:25 http://deb.debian.org/debian bookworm/main amd64 libxcb-randr0 amd64 1.15-1 [117 kB]
+Get:26 http://deb.debian.org/debian bookworm/main amd64 libxcb-sync1 amd64 1.15-1 [109 kB]
+Get:27 http://deb.debian.org/debian bookworm/main amd64 libxcb-xfixes0 amd64 1.15-1 [109 kB]
+Get:28 http://deb.debian.org/debian bookworm/main amd64 libxshmfence1 amd64 1.3-1 [8820 B]
+Get:29 http://deb.debian.org/debian bookworm-backports/main amd64 mesa-libgallium amd64 25.0.7-2~bpo12+1 [9527 kB]
+Get:30 http://deb.debian.org/debian bookworm-backports/main amd64 libgbm1 amd64 25.0.7-2~bpo12+1 [44.3 kB]
+Get:31 http://deb.debian.org/debian bookworm-backports/main amd64 libwayland-client0 amd64 1.23.0-1~bpo12+1 [26.4 kB]
+Get:32 http://deb.debian.org/debian bookworm/main amd64 libxcb-shm0 amd64 1.15-1 [105 kB]
+Get:33 http://deb.debian.org/debian bookworm-backports/main amd64 libegl-mesa0 amd64 25.0.7-2~bpo12+1 [128 kB]
+Get:34 http://deb.debian.org/debian bookworm/main amd64 libvulkan1 amd64 1.3.239.0-1 [116 kB]
+Get:35 http://deb.debian.org/debian bookworm-backports/main amd64 libgl1-mesa-dri amd64 25.0.7-2~bpo12+1 [46.5 kB]
+Get:36 http://deb.debian.org/debian bookworm/main amd64 libxcb-glx0 amd64 1.15-1 [122 kB]
+Get:37 http://deb.debian.org/debian bookworm/main amd64 libxext6 amd64 2:1.3.4-1+b1 [52.9 kB]
+Get:38 http://deb.debian.org/debian bookworm/main amd64 libxxf86vm1 amd64 1:1.1.4-1+b2 [20.8 kB]
+Get:39 http://deb.debian.org/debian bookworm-backports/main amd64 libglx-mesa0 amd64 25.0.7-2~bpo12+1 [141 kB]
+Get:40 http://deb.debian.org/debian bookworm-backports/main amd64 mesa-vulkan-drivers amd64 25.0.7-2~bpo12+1 [11.4 MB]
+Fetched 64.9 MB in 0s (131 MB/s)
+Download complete and in download only mode
++ cp /var/cache/apt/archives/libbsd0_0.11.7-2_amd64.deb /var/cache/apt/archives/libdrm-amdgpu1_2.4.123-1~bpo12+1_amd64.deb /var/cache/apt/archives/libdrm-common_2.4.123-1~bpo12+1_all.deb /var/cache/apt/archives/libdrm-intel1_2.4.123-1~bpo12+1_amd64.deb /var/cache/apt/archives/libdrm2_2.4.123-1~bpo12+1_amd64.deb /var/cache/apt/archives/libedit2_3.1-20221030-2_amd64.deb /var/cache/apt/archives/libegl-mesa0_25.0.7-2~bpo12+1_amd64.deb /var/cache/apt/archives/libelf1_0.192-4~bpo12+1_amd64.deb /var/cache/apt/archives/libexpat1_2.5.0-1+deb12u5_amd64.deb /var/cache/apt/archives/libgbm1_25.0.7-2~bpo12+1_amd64.deb /var/cache/apt/archives/libgl1-mesa-dri_25.0.7-2~bpo12+1_amd64.deb /var/cache/apt/archives/libglx-mesa0_25.0.7-2~bpo12+1_amd64.deb /var/cache/apt/archives/libicu72_72.1-3+deb12u1_amd64.deb /var/cache/apt/archives/libllvm15_1%3a15.0.6-4+b1_amd64.deb /var/cache/apt/archives/libpciaccess0_0.17-2_amd64.deb /var/cache/apt/archives/libsensors-config_1%3a3.6.0-7.1_all.deb /var/cache/apt/archives/libsensors5_1%3a3.6.0-7.1_amd64.deb /var/cache/apt/archives/libvulkan1_1.3.239.0-1_amd64.deb /var/cache/apt/archives/libwayland-client0_1.23.0-1~bpo12+1_amd64.deb /var/cache/apt/archives/libwayland-server0_1.23.0-1~bpo12+1_amd64.deb /var/cache/apt/archives/libx11-6_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libx11-data_2%3a1.8.4-2+deb12u2_all.deb /var/cache/apt/archives/libx11-xcb1_2%3a1.8.4-2+deb12u2_amd64.deb /var/cache/apt/archives/libxau6_1%3a1.0.9-1_amd64.deb /var/cache/apt/archives/libxcb-dri3-0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-glx0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-present0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-randr0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-shm0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-sync1_1.15-1_amd64.deb /var/cache/apt/archives/libxcb-xfixes0_1.15-1_amd64.deb /var/cache/apt/archives/libxcb1_1.15-1_amd64.deb /var/cache/apt/archives/libxdmcp6_1%3a1.1.2-3_amd64.deb /var/cache/apt/archives/libxext6_2%3a1.3.4-1+b1_amd64.deb /var/cache/apt/archives/libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb /var/cache/apt/archives/libxshmfence1_1.3-1_amd64.deb /var/cache/apt/archives/libxxf86vm1_1%3a1.1.4-1+b2_amd64.deb /var/cache/apt/archives/libz3-4_4.8.12-3.1_amd64.deb /var/cache/apt/archives/mesa-libgallium_25.0.7-2~bpo12+1_amd64.deb /var/cache/apt/archives/mesa-vulkan-drivers_25.0.7-2~bpo12+1_amd64.deb /relay/backports/
++ chmod -R a+rwX /relay
++ docker run --rm -v /home/runner/work/DeadlyDistrict/DeadlyDistrict/relay:/relay ubuntu:22.04 bash -c $'\n  set -x\n  apt-get update -q\n  apt-cache policy mesa-vulkan-drivers > /relay/jammy/policy.txt\n  apt-get install -y -q --download-only --no-install-recommends mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libvulkan1 || echo APT_JAMMY_FAILED\n  cp /var/cache/apt/archives/*.deb /relay/jammy/ || true\n  chmod -R a+rwX /relay\n'
+Unable to find image 'ubuntu:22.04' locally
+22.04: Pulling from library/ubuntu
+ba082564e660: Pulling fs layer
+ba082564e660: Download complete
+4725194cdf49: Download complete
+ba082564e660: Pull complete
+Digest: sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+Status: Downloaded newer image for ubuntu:22.04
++ apt-get update -q
+Get:1 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+Get:2 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4588 kB]
+Get:3 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+Get:4 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8184 kB]
+Get:5 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+Get:6 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+Get:7 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [96.7 kB]
+Get:8 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1347 kB]
+Get:9 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+Get:10 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+Get:11 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+Get:12 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+Get:13 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [117 kB]
+Get:14 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1648 kB]
+Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8527 kB]
+Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4922 kB]
+Get:17 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+Get:18 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+Fetched 49.9 MB in 2s (26.0 MB/s)
+Reading package lists...
++ apt-cache policy mesa-vulkan-drivers
++ apt-get install -y -q --download-only --no-install-recommends mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libvulkan1
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm-nouveau2
+  libdrm-radeon1 libdrm2 libedit2 libelf1 libexpat1 libgbm1 libglapi-mesa
+  libicu70 libllvm15 libmd0 libmpdec3 libpciaccess0 libpython3-stdlib
+  libpython3.10-minimal libpython3.10-stdlib libreadline8 libsensors-config
+  libsensors5 libsqlite3-0 libwayland-client0 libwayland-server0 libx11-6
+  libx11-data libx11-xcb1 libxau6 libxcb-dri2-0 libxcb-dri3-0 libxcb-glx0
+  libxcb-present0 libxcb-randr0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0
+  libxcb1 libxdmcp6 libxext6 libxfixes3 libxml2 libxshmfence1 libxxf86vm1
+  media-types python3 python3-minimal python3.10 python3.10-minimal
+  readline-common
+Suggested packages:
+  pciutils lm-sensors python3-doc python3-tk python3-venv python3.10-venv
+  python3.10-doc binutils binfmt-support readline-doc
+Recommended packages:
+  libgl1-amber-dri
+The following NEW packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm-nouveau2
+  libdrm-radeon1 libdrm2 libedit2 libegl-mesa0 libelf1 libexpat1 libgbm1
+  libgl1-mesa-dri libglapi-mesa libglx-mesa0 libicu70 libllvm15 libmd0
+  libmpdec3 libpciaccess0 libpython3-stdlib libpython3.10-minimal
+  libpython3.10-stdlib libreadline8 libsensors-config libsensors5 libsqlite3-0
+  libvulkan1 libwayland-client0 libwayland-server0 libx11-6 libx11-data
+  libx11-xcb1 libxau6 libxcb-dri2-0 libxcb-dri3-0 libxcb-glx0 libxcb-present0
+  libxcb-randr0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb1 libxdmcp6
+  libxext6 libxfixes3 libxml2 libxshmfence1 libxxf86vm1 media-types
+  mesa-vulkan-drivers python3 python3-minimal python3.10 python3.10-minimal
+  readline-common
+0 upgraded, 56 newly installed, 0 to remove and 4 not upgraded.
+Need to get 64.9 MB of archives.
+After this operation, 269 MB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-minimal amd64 3.10.12-1~22.04.18 [817 kB]
+Get:2 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libexpat1 amd64 2.4.7-1ubuntu0.11 [104 kB]
+Get:3 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10-minimal amd64 3.10.12-1~22.04.18 [2277 kB]
+Get:4 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-minimal amd64 3.10.6-1~22.04.1 [24.3 kB]
+Get:5 http://archive.ubuntu.com/ubuntu jammy/main amd64 media-types all 7.0.0 [25.5 kB]
+Get:6 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpdec3 amd64 2.5.1-2build2 [86.8 kB]
+Get:7 http://archive.ubuntu.com/ubuntu jammy/main amd64 readline-common all 8.1.2-1 [53.5 kB]
+Get:8 http://archive.ubuntu.com/ubuntu jammy/main amd64 libreadline8 amd64 8.1.2-1 [153 kB]
+Get:9 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsqlite3-0 amd64 3.37.2-2ubuntu0.8 [642 kB]
+Get:10 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-stdlib amd64 3.10.12-1~22.04.18 [1850 kB]
+Get:11 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10 amd64 3.10.12-1~22.04.18 [508 kB]
+Get:12 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3-stdlib amd64 3.10.6-1~22.04.1 [6812 B]
+Get:13 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3 amd64 3.10.6-1~22.04.1 [22.8 kB]
+Get:14 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmd0 amd64 1.0.4-1build1 [23.0 kB]
+Get:15 http://archive.ubuntu.com/ubuntu jammy/main amd64 libbsd0 amd64 0.11.5-1 [44.8 kB]
+Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libelf1 amd64 0.186-1ubuntu0.2 [51.2 kB]
+Get:17 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libicu70 amd64 70.1-2ubuntu1.1 [10.6 MB]
+Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libxml2 amd64 2.9.13+dfsg-1ubuntu0.14 [765 kB]
+Get:19 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm-common all 2.4.113-2~ubuntu0.22.04.1 [5450 B]
+Get:20 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm2 amd64 2.4.113-2~ubuntu0.22.04.1 [38.1 kB]
+Get:21 http://archive.ubuntu.com/ubuntu jammy/main amd64 libedit2 amd64 3.1-20210910-1build1 [96.8 kB]
+Get:22 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxau6 amd64 1:1.0.9-1build5 [7634 B]
+Get:23 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxdmcp6 amd64 1:1.1.3-0ubuntu5 [10.9 kB]
+Get:24 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb1 amd64 1.14-3ubuntu3 [49.0 kB]
+Get:25 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libx11-data all 2:1.7.5-1ubuntu0.4 [120 kB]
+Get:26 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libx11-6 amd64 2:1.7.5-1ubuntu0.4 [668 kB]
+Get:27 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxext6 amd64 2:1.3.4-1build1 [31.8 kB]
+Get:28 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm-amdgpu1 amd64 2.4.113-2~ubuntu0.22.04.1 [19.9 kB]
+Get:29 http://archive.ubuntu.com/ubuntu jammy/main amd64 libpciaccess0 amd64 0.16-3 [19.1 kB]
+Get:30 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm-intel1 amd64 2.4.113-2~ubuntu0.22.04.1 [66.7 kB]
+Get:31 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm-nouveau2 amd64 2.4.113-2~ubuntu0.22.04.1 [17.5 kB]
+Get:32 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdrm-radeon1 amd64 2.4.113-2~ubuntu0.22.04.1 [21.6 kB]
+Get:33 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libwayland-server0 amd64 1.20.0-1ubuntu0.1 [34.3 kB]
+Get:34 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-randr0 amd64 1.14-3ubuntu3 [18.3 kB]
+Get:35 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libgbm1 amd64 23.2.1-1ubuntu3.1~22.04.4 [33.7 kB]
+Get:36 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libglapi-mesa amd64 23.2.1-1ubuntu3.1~22.04.4 [35.6 kB]
+Get:37 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libwayland-client0 amd64 1.20.0-1ubuntu0.1 [25.9 kB]
+Get:38 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libx11-xcb1 amd64 2:1.7.5-1ubuntu0.4 [7792 B]
+Get:39 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-dri2-0 amd64 1.14-3ubuntu3 [7206 B]
+Get:40 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-dri3-0 amd64 1.14-3ubuntu3 [6968 B]
+Get:41 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-present0 amd64 1.14-3ubuntu3 [5734 B]
+Get:42 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-sync1 amd64 1.14-3ubuntu3 [9416 B]
+Get:43 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-xfixes0 amd64 1.14-3ubuntu3 [9996 B]
+Get:44 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxshmfence1 amd64 1.3-1build4 [5394 B]
+Get:45 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libegl-mesa0 amd64 23.2.1-1ubuntu3.1~22.04.4 [118 kB]
+Get:46 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libllvm15 amd64 1:15.0.7-0ubuntu0.22.04.3 [25.4 MB]
+Get:47 http://archive.ubuntu.com/ubuntu jammy/main amd64 libsensors-config all 1:3.6.0-7ubuntu1 [5274 B]
+Get:48 http://archive.ubuntu.com/ubuntu jammy/main amd64 libsensors5 amd64 1:3.6.0-7ubuntu1 [26.3 kB]
+Get:49 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libgl1-mesa-dri amd64 23.2.1-1ubuntu3.1~22.04.4 [8860 kB]
+Get:50 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-glx0 amd64 1.14-3ubuntu3 [25.9 kB]
+Get:51 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxcb-shm0 amd64 1.14-3ubuntu3 [5780 B]
+Get:52 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxfixes3 amd64 1:6.0.0-1 [11.7 kB]
+Get:53 http://archive.ubuntu.com/ubuntu jammy/main amd64 libxxf86vm1 amd64 1:1.1.4-1build3 [10.4 kB]
+Get:54 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libglx-mesa0 amd64 23.2.1-1ubuntu3.1~22.04.4 [158 kB]
+Get:55 http://archive.ubuntu.com/ubuntu jammy/main amd64 libvulkan1 amd64 1.3.204.1-2 [128 kB]
+Get:56 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 mesa-vulkan-drivers amd64 23.2.1-1ubuntu3.1~22.04.4 [10.7 MB]
+Fetched 64.9 MB in 1s (86.0 MB/s)
+Download complete and in download only mode
++ cp /var/cache/apt/archives/libbsd0_0.11.5-1_amd64.deb /var/cache/apt/archives/libdrm-amdgpu1_2.4.113-2~ubuntu0.22.04.1_amd64.deb /var/cache/apt/archives/libdrm-common_2.4.113-2~ubuntu0.22.04.1_all.deb /var/cache/apt/archives/libdrm-intel1_2.4.113-2~ubuntu0.22.04.1_amd64.deb /var/cache/apt/archives/libdrm-nouveau2_2.4.113-2~ubuntu0.22.04.1_amd64.deb /var/cache/apt/archives/libdrm-radeon1_2.4.113-2~ubuntu0.22.04.1_amd64.deb /var/cache/apt/archives/libdrm2_2.4.113-2~ubuntu0.22.04.1_amd64.deb /var/cache/apt/archives/libedit2_3.1-20210910-1build1_amd64.deb /var/cache/apt/archives/libegl-mesa0_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/libelf1_0.186-1ubuntu0.2_amd64.deb /var/cache/apt/archives/libexpat1_2.4.7-1ubuntu0.11_amd64.deb /var/cache/apt/archives/libgbm1_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/libgl1-mesa-dri_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/libglapi-mesa_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/libglx-mesa0_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/libicu70_70.1-2ubuntu1.1_amd64.deb /var/cache/apt/archives/libllvm15_1%3a15.0.7-0ubuntu0.22.04.3_amd64.deb /var/cache/apt/archives/libmd0_1.0.4-1build1_amd64.deb /var/cache/apt/archives/libmpdec3_2.5.1-2build2_amd64.deb /var/cache/apt/archives/libpciaccess0_0.16-3_amd64.deb /var/cache/apt/archives/libpython3-stdlib_3.10.6-1~22.04.1_amd64.deb /var/cache/apt/archives/libpython3.10-minimal_3.10.12-1~22.04.18_amd64.deb /var/cache/apt/archives/libpython3.10-stdlib_3.10.12-1~22.04.18_amd64.deb /var/cache/apt/archives/libreadline8_8.1.2-1_amd64.deb /var/cache/apt/archives/libsensors-config_1%3a3.6.0-7ubuntu1_all.deb /var/cache/apt/archives/libsensors5_1%3a3.6.0-7ubuntu1_amd64.deb /var/cache/apt/archives/libsqlite3-0_3.37.2-2ubuntu0.8_amd64.deb /var/cache/apt/archives/libvulkan1_1.3.204.1-2_amd64.deb /var/cache/apt/archives/libwayland-client0_1.20.0-1ubuntu0.1_amd64.deb /var/cache/apt/archives/libwayland-server0_1.20.0-1ubuntu0.1_amd64.deb /var/cache/apt/archives/libx11-6_2%3a1.7.5-1ubuntu0.4_amd64.deb /var/cache/apt/archives/libx11-data_2%3a1.7.5-1ubuntu0.4_all.deb /var/cache/apt/archives/libx11-xcb1_2%3a1.7.5-1ubuntu0.4_amd64.deb /var/cache/apt/archives/libxau6_1%3a1.0.9-1build5_amd64.deb /var/cache/apt/archives/libxcb-dri2-0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-dri3-0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-glx0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-present0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-randr0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-shm0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-sync1_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb-xfixes0_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxcb1_1.14-3ubuntu3_amd64.deb /var/cache/apt/archives/libxdmcp6_1%3a1.1.3-0ubuntu5_amd64.deb /var/cache/apt/archives/libxext6_2%3a1.3.4-1build1_amd64.deb /var/cache/apt/archives/libxfixes3_1%3a6.0.0-1_amd64.deb /var/cache/apt/archives/libxml2_2.9.13+dfsg-1ubuntu0.14_amd64.deb /var/cache/apt/archives/libxshmfence1_1.3-1build4_amd64.deb /var/cache/apt/archives/libxxf86vm1_1%3a1.1.4-1build3_amd64.deb /var/cache/apt/archives/media-types_7.0.0_all.deb /var/cache/apt/archives/mesa-vulkan-drivers_23.2.1-1ubuntu3.1~22.04.4_amd64.deb /var/cache/apt/archives/python3-minimal_3.10.6-1~22.04.1_amd64.deb /var/cache/apt/archives/python3.10-minimal_3.10.12-1~22.04.18_amd64.deb /var/cache/apt/archives/python3.10_3.10.12-1~22.04.18_amd64.deb /var/cache/apt/archives/python3_3.10.6-1~22.04.1_amd64.deb /var/cache/apt/archives/readline-common_8.1.2-1_all.deb /relay/jammy/
++ chmod -R a+rwX /relay
++ du -sh relay/backports relay/bookworm relay/jammy relay/log.txt
+62M	relay/backports
+81M	relay/bookworm
+62M	relay/jammy
+56K	relay/log.txt
++ ls -la relay/bookworm
++ head -200
+total 82480
+drwxrwxrwx 2 runner runner    12288 Dec  2 12:28 .
+drwxrwxrwx 5 runner runner     4096 Dec  2 12:28 ..
+-rw-rw-rw- 1 root   root       2023 Dec  2 12:28 base-packages.txt
+-rw-rw-rw- 1 root   root     314864 Dec  2 12:28 fontconfig-config_2.14.1-4_amd64.deb
+-rw-rw-rw- 1 root   root    1067728 Dec  2 12:28 fonts-dejavu-core_2.37-6_all.deb
+-rw-rw-rw- 1 root   root      20488 Dec  2 12:28 libasound2-data_1.2.8-1_all.deb
+-rw-rw-rw- 1 root   root     361788 Dec  2 12:28 libasound2_1.2.8-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      12920 Dec  2 12:28 libasyncns0_0.8-6+b3_amd64.deb
+-rw-rw-rw- 1 root   root     274704 Dec  2 12:28 libbrotli1_1.0.9-2+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root     117416 Dec  2 12:28 libbsd0_0.11.7-2_amd64.deb
+-rw-rw-rw- 1 root   root     201240 Dec  2 12:28 libdbus-1-3_1.14.10-1~deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root      20864 Dec  2 12:28 libdrm-amdgpu1_2.4.114-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root       7112 Dec  2 12:28 libdrm-common_2.4.114-1_all.deb
+-rw-rw-rw- 1 root   root      64032 Dec  2 12:28 libdrm-intel1_2.4.114-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      19064 Dec  2 12:28 libdrm-nouveau2_2.4.114-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      21848 Dec  2 12:28 libdrm-radeon1_2.4.114-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      37472 Dec  2 12:28 libdrm2_2.4.114-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      92992 Dec  2 12:28 libedit2_3.1-20221030-2_amd64.deb
+-rw-rw-rw- 1 root   root     114116 Dec  2 12:28 libegl-mesa0_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      33652 Dec  2 12:28 libegl1_1.6.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     173796 Dec  2 12:28 libelf1_0.188-2.1_amd64.deb
+-rw-rw-rw- 1 root   root     107940 Dec  2 12:28 libexpat1_2.5.0-1+deb12u5_amd64.deb
+-rw-rw-rw- 1 root   root     198124 Dec  2 12:28 libflac12_1.4.2+ds-2_amd64.deb
+-rw-rw-rw- 1 root   root     385664 Dec  2 12:28 libfontconfig1_2.14.1-4_amd64.deb
+-rw-rw-rw- 1 root   root      24328 Dec  2 12:28 libfontenc1_1%3a1.1.4-1_amd64.deb
+-rw-rw-rw- 1 root   root     397736 Dec  2 12:28 libfreetype6_2.12.1+dfsg-5+deb12u4_amd64.deb
+-rw-rw-rw- 1 root   root      38132 Dec  2 12:28 libgbm1_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root    7239704 Dec  2 12:28 libgl1-mesa-dri_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      88448 Dec  2 12:28 libgl1_1.6.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      35900 Dec  2 12:28 libglapi-mesa_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      16828 Dec  2 12:28 libgles2_1.6.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      51820 Dec  2 12:28 libglvnd0_1.6.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     147676 Dec  2 12:28 libglx-mesa0_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      34384 Dec  2 12:28 libglx0_1.6.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     135168 Dec  2 12:28 libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb
+-rw-rw-rw- 1 root   root      58540 Dec  2 12:28 libice6_2%3a1.0.10-1_amd64.deb
+-rw-rw-rw- 1 root   root    9376124 Dec  2 12:28 libicu72_72.1-3+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root      79712 Dec  2 12:28 libk5crypto3_1.20.1-2+deb12u5_amd64.deb
+-rw-rw-rw- 1 root   root       8808 Dec  2 12:28 libkeyutils1_1.6.3-2_amd64.deb
+-rw-rw-rw- 1 root   root     332280 Dec  2 12:28 libkrb5-3_1.20.1-2+deb12u5_amd64.deb
+-rw-rw-rw- 1 root   root      33212 Dec  2 12:28 libkrb5support0_1.20.1-2+deb12u5_amd64.deb
+-rw-rw-rw- 1 root   root   23115156 Dec  2 12:28 libllvm15_1%3a15.0.6-4+b1_amd64.deb
+-rw-rw-rw- 1 root   root     364932 Dec  2 12:28 libmp3lame0_3.100-6_amd64.deb
+-rw-rw-rw- 1 root   root     146980 Dec  2 12:28 libmpg123-0_1.31.2-1+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root     133824 Dec  2 12:28 libncursesw6_6.4-4_amd64.deb
+-rw-rw-rw- 1 root   root      39480 Dec  2 12:28 libnsl2_1.3.0-2_amd64.deb
+-rw-rw-rw- 1 root   root      23412 Dec  2 12:28 libogg0_1.3.5-3_amd64.deb
+-rw-rw-rw- 1 root   root     195192 Dec  2 12:28 libopus0_1.3.1-3_amd64.deb
+-rw-rw-rw- 1 root   root      51384 Dec  2 12:28 libpciaccess0_0.17-2_amd64.deb
+-rw-rw-rw- 1 root   root     545588 Dec  2 12:28 libpixman-1-0_0.42.2-1_amd64.deb
+-rw-rw-rw- 1 root   root     277048 Dec  2 12:28 libpng16-16_1.6.39-2+deb12u6_amd64.deb
+-rw-rw-rw- 1 root   root     273952 Dec  2 12:28 libpulse0_16.1+dfsg1-2+b1_amd64.deb
+-rw-rw-rw- 1 root   root       9312 Dec  2 12:28 libpython3-stdlib_3.11.2-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root     820928 Dec  2 12:28 libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb
+-rw-rw-rw- 1 root   root    1798408 Dec  2 12:28 libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb
+-rw-rw-rw- 1 root   root     165760 Dec  2 12:28 libreadline8_8.2-1.3_amd64.deb
+-rw-rw-rw- 1 root   root      14252 Dec  2 12:28 libsensors-config_1%3a3.6.0-7.1_all.deb
+-rw-rw-rw- 1 root   root      34160 Dec  2 12:28 libsensors5_1%3a3.6.0-7.1_amd64.deb
+-rw-rw-rw- 1 root   root      35108 Dec  2 12:28 libsm6_2%3a1.2.3-1_amd64.deb
+-rw-rw-rw- 1 root   root     196540 Dec  2 12:28 libsndfile1_1.2.0-1+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root     838808 Dec  2 12:28 libsqlite3-0_3.40.1-2+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root    2039888 Dec  2 12:28 libssl3_3.0.22-1~deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      14048 Dec  2 12:28 libtirpc-common_1.3.3+ds-1_all.deb
+-rw-rw-rw- 1 root   root      85192 Dec  2 12:28 libtirpc3_1.3.3+ds-1_amd64.deb
+-rw-rw-rw- 1 root   root      51172 Dec  2 12:28 libunwind8_1.6.2-3_amd64.deb
+-rw-rw-rw- 1 root   root      93028 Dec  2 12:28 libvorbis0a_1.3.7-1_amd64.deb
+-rw-rw-rw- 1 root   root      80568 Dec  2 12:28 libvorbisenc2_1.3.7-1_amd64.deb
+-rw-rw-rw- 1 root   root     116232 Dec  2 12:28 libvulkan1_1.3.239.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      28320 Dec  2 12:28 libwayland-client0_1.21.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      14376 Dec  2 12:28 libwayland-cursor0_1.21.0-1_amd64.deb
+-rw-rw-rw- 1 root   root       8640 Dec  2 12:28 libwayland-egl1_1.21.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      35876 Dec  2 12:28 libwayland-server0_1.21.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     759544 Dec  2 12:28 libx11-6_2%3a1.8.4-2+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root     291884 Dec  2 12:28 libx11-data_2%3a1.8.4-2+deb12u2_all.deb
+-rw-rw-rw- 1 root   root     192356 Dec  2 12:28 libx11-xcb1_2%3a1.8.4-2+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      19720 Dec  2 12:28 libxau6_1%3a1.0.9-1_amd64.deb
+-rw-rw-rw- 1 root   root     201436 Dec  2 12:28 libxaw7_2%3a1.0.14-1_amd64.deb
+-rw-rw-rw- 1 root   root     106792 Dec  2 12:28 libxcb-dri2-0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     106676 Dec  2 12:28 libxcb-dri3-0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     122392 Dec  2 12:28 libxcb-glx0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     105420 Dec  2 12:28 libxcb-present0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     116680 Dec  2 12:28 libxcb-randr0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     105768 Dec  2 12:28 libxcb-shape0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     105472 Dec  2 12:28 libxcb-shm0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     108692 Dec  2 12:28 libxcb-sync1_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     109368 Dec  2 12:28 libxcb-xfixes0_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     128928 Dec  2 12:28 libxcb-xkb1_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root     144052 Dec  2 12:28 libxcb1_1.15-1_amd64.deb
+-rw-rw-rw- 1 root   root      16608 Dec  2 12:28 libxcomposite1_1%3a0.4.5-1_amd64.deb
+-rw-rw-rw- 1 root   root      40904 Dec  2 12:28 libxcursor1_1%3a1.2.1-1_amd64.deb
+-rw-rw-rw- 1 root   root      26344 Dec  2 12:28 libxdmcp6_1%3a1.1.2-3_amd64.deb
+-rw-rw-rw- 1 root   root      52932 Dec  2 12:28 libxext6_2%3a1.3.4-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      22684 Dec  2 12:28 libxfixes3_1%3a6.0.0-2_amd64.deb
+-rw-rw-rw- 1 root   root     131728 Dec  2 12:28 libxfont2_1%3a2.0.6-1+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root      61784 Dec  2 12:28 libxft2_2.3.6-1_amd64.deb
+-rw-rw-rw- 1 root   root      84208 Dec  2 12:28 libxi6_2%3a1.8-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      17820 Dec  2 12:28 libxinerama1_2%3a1.1.4-3_amd64.deb
+-rw-rw-rw- 1 root   root      15576 Dec  2 12:28 libxkbcommon-x11-0_1.5.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     106108 Dec  2 12:28 libxkbcommon0_1.5.0-1_amd64.deb
+-rw-rw-rw- 1 root   root      75176 Dec  2 12:28 libxkbfile1_1%3a1.1.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     688760 Dec  2 12:28 libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb
+-rw-rw-rw- 1 root   root      60080 Dec  2 12:28 libxmu6_2%3a1.1.3-3_amd64.deb
+-rw-rw-rw- 1 root   root      23928 Dec  2 12:28 libxmuu1_2%3a1.1.3-3_amd64.deb
+-rw-rw-rw- 1 root   root      48608 Dec  2 12:28 libxpm4_1%3a3.5.12-1.1+deb12u1_amd64.deb
+-rw-rw-rw- 1 root   root      39240 Dec  2 12:28 libxrandr2_2%3a1.5.2-2+b1_amd64.deb
+-rw-rw-rw- 1 root   root      33228 Dec  2 12:28 libxrender1_1%3a0.9.10-1.1_amd64.deb
+-rw-rw-rw- 1 root   root       8820 Dec  2 12:28 libxshmfence1_1.3-1_amd64.deb
+-rw-rw-rw- 1 root   root     186140 Dec  2 12:28 libxt6_1%3a1.2.1-1.1_amd64.deb
+-rw-rw-rw- 1 root   root      27984 Dec  2 12:28 libxtst6_2%3a1.2.3-1.1_amd64.deb
+-rw-rw-rw- 1 root   root      24760 Dec  2 12:28 libxv1_2%3a1.0.11-1.1_amd64.deb
+-rw-rw-rw- 1 root   root      22132 Dec  2 12:28 libxxf86dga1_2%3a1.1.5-1_amd64.deb
+-rw-rw-rw- 1 root   root      20820 Dec  2 12:28 libxxf86vm1_1%3a1.1.4-1+b2_amd64.deb
+-rw-rw-rw- 1 root   root    7216172 Dec  2 12:28 libz3-4_4.8.12-3.1_amd64.deb
+-rw-rw-rw- 1 root   root      26136 Dec  2 12:28 media-types_10.0.0_all.deb
+-rw-rw-rw- 1 root   root      53280 Dec  2 12:28 mesa-utils-bin_8.5.0-1_amd64.deb
+-rw-rw-rw- 1 root   root     954892 Dec  2 12:28 mesa-utils_8.5.0-1_amd64.deb
+-rw-rw-rw- 1 root   root    8000740 Dec  2 12:28 mesa-vulkan-drivers_22.3.6-1+deb12u2_amd64.deb
+-rw-rw-rw- 1 root   root      26312 Dec  2 12:28 python3-minimal_3.11.2-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root    2054684 Dec  2 12:28 python3.11-minimal_3.11.2-6+deb12u9_amd64.deb
+-rw-rw-rw- 1 root   root     575032 Dec  2 12:28 python3.11_3.11.2-6+deb12u9_amd64.deb
+-rw-rw-rw- 1 root   root      26300 Dec  2 12:28 python3_3.11.2-1+b1_amd64.deb
+-rw-rw-rw- 1 root   root      68988 Dec  2 12:28 readline-common_8.2-1.3_all.deb
+-rw-rw-rw- 1 root   root     242228 Dec  2 12:28 vulkan-tools_1.3.239.0+dfsg1-1_amd64.deb
+-rw-rw-rw- 1 root   root     252272 Dec  2 12:28 x11-common_1%3a7.7+23_all.deb
+-rw-rw-rw- 1 root   root     202012 Dec  2 12:28 x11-utils_7.7+5_amd64.deb
+-rw-rw-rw- 1 root   root     164876 Dec  2 12:28 x11-xkb-utils_7.7+7_amd64.deb
+-rw-rw-rw- 1 root   root      35960 Dec  2 12:28 xauth_1%3a1.1.2-1_amd64.deb
+-rw-rw-rw- 1 root   root     763516 Dec  2 12:28 xkb-data_2.35.1-1_all.deb
+-rw-rw-rw- 1 root   root    2383996 Dec  2 12:28 xserver-common_2%3a21.1.7-3+deb12u13_all.deb
+-rw-rw-rw- 1 root   root    3154208 Dec  2 12:28 xvfb_2%3a21.1.7-3+deb12u13_amd64.deb
++ echo DEBS_RELAY_DONE
+DEBS_RELAY_DONE

@@ -1,0 +1,9 @@
+mesa-vulkan-drivers:
+  Installed: (none)
+  Candidate: 23.2.1-1ubuntu3.1~22.04.4
+  Version table:
+     23.2.1-1ubuntu3.1~22.04.4 500
+        500 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages
+     22.0.1-1ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages
