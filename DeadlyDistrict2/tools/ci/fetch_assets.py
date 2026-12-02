@@ -22,6 +22,8 @@ import zipfile
 UA = {'User-Agent': 'DeadlyDistrict2-asset-fetch/1.0 (github.com/MatronixOwner/DeadlyDistrict)'}
 OUT = os.environ.get('RELAY', 'relay')
 PART = sys.argv[1] if len(sys.argv) > 1 else 'tex'
+if PART == 'models2':
+    os.environ['DD2_ONLY_NAMED'] = '1'
 
 
 def log(*a):
@@ -111,7 +113,12 @@ PH_HDRI = [
     (2, ['skies', 'clear'], ['night']),
     (2, ['skies', 'overcast'], []),
 ]
-MAX_MODEL = 70 * 1024 * 1024
+MAX_MODEL = 95 * 1024 * 1024
+# модели по именам — то, что отбор по словам пропустил
+PH_MODEL_IDS = ['tree_small_02', 'fir_tree_01', 'pine_tree_01', 'island_tree_03', 'utility_box_01', 'utility_box_02',
+                'modular_urban_apartments_facade', 'modular_fire_escape', 'rollershutter_door', 'rollershutter_window_01',
+                'standing_chalkboard_01', 'CoffeeCart_01', 'covered_car', 'painted_wooden_bench', 'shrub_01', 'shrub_02',
+                'shrub_03', 'shrub_04', 'plastic_crate_02', 'jacaranda_tree', 'searsia_burchellii', 'pachira_aquatica_01']
 
 
 def ph_words(a, key):
@@ -178,7 +185,11 @@ def ph_models():
     save(os.path.join(folder, 'catalogue.json'), json.dumps(cat, indent=0).encode())
     log('Poly Haven models in catalogue:', len(cat))
     total = 0
-    for key, why in ph_pick(cat, PH_MODELS):
+    picks = [(k, 'by name') for k in PH_MODEL_IDS if k in cat]
+    log('by name: %d of %d' % (len(picks), len(PH_MODEL_IDS)))
+    if os.environ.get('DD2_ONLY_NAMED') != '1':
+        picks += ph_pick(cat, PH_MODELS)
+    for key, why in picks:
         files = try_('files ' + key, lambda: json.loads(get('https://api.polyhaven.com/files/' + key)))
         if not files:
             continue
@@ -359,6 +370,7 @@ PARTS = {
     'tex': [('Poly Haven textures', ph_textures), ('ambientCG', ambientcg)],
     'models': [('Poly Haven models', ph_models), ('Poly Haven HDRIs', ph_hdris)],
     'mh': [('MakeHuman', makehuman)],
+    'models2': [('Poly Haven models by name', ph_models)],
 }
 
 if __name__ == '__main__':
