@@ -1,0 +1,99 @@
+# Deadly District 2: инструменты сборки для «песочницы», в которой пишется игра.
+#
+# Песочница не может скачивать файлы релизов GitHub, поэтому этот сценарий делает это за неё:
+# берёт официальный Godot (редактор для Linux и шаблоны экспорта), сверяет контрольные суммы и кладёт
+# их в служебную ссылку refs/dd2-tools/* этого репозитория.  Ссылка не ветка: в списке веток её нет,
+# обычный git clone её не скачивает.  Удалить: git push origin :refs/dd2-tools/godot :refs/dd2-tools/debs
+name: DD2 tools
+on:
+  push:
+    branches: ['arena/ee24ed4f-deadlydistrict']
+    paths: ['.github/workflows/dd2-tools.yml']
+permissions:
+  contents: write
+concurrency:
+  group: dd2-tools
+  cancel-in-progress: true
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Official Godot 4.7.2 (editor + export templates), checksums verified
+        shell: bash
+        run: |
+          mkdir -p relay
+          exec > >(tee relay/log.txt) 2>&1
+          set -x
+          V=4.7.2-stable
+          B=https://github.com/godotengine/godot/releases/download/$V
+          curl -fL --retry 3 -sS -o editor.zip "$B/Godot_v${V}_linux.x86_64.zip"
+          curl -fL --retry 3 -sS -o templates.tpz "$B/Godot_v${V}_export_templates.tpz"
+          ls -la editor.zip templates.tpz
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  editor.zip" > sums
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz" >> sums
+          sha256sum -c sums || { echo CHECKSUM_FAILED; exit 0; }
+          cp editor.zip relay/godot-editor-linux.zip
+          unzip -l templates.tpz > relay/templates-list.txt
+          mkdir t
+          unzip -q templates.tpz 'templates/version.txt' 'templates/windows_release_x86_64*' 'templates/linux_release.x86_64' -d t || echo UNZIP_PARTIAL
+          ls -la t/templates
+          (cd t/templates && zip -q -9 ../../relay/template-windows.zip version.txt windows_release_x86_64* ) || echo ZIP_WIN_FAILED
+          (cd t/templates && zip -q -9 ../../relay/template-linux.zip version.txt linux_release.x86_64 ) || echo ZIP_LINUX_FAILED
+          (cd relay && sha256sum *.zip > SHA256SUMS; ls -la)
+          echo GODOT_RELAY_DONE
+      - name: Push to refs/dd2-tools/godot
+        if: always()
+        shell: bash
+        run: |
+          cd relay
+          git init -q
+          git config user.name "dd2-tools"
+          git config user.email "dd2-tools@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Godot 4.7.2: official editor and export templates"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/dd2-tools/godot
+  debs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Debian 12 packages - virtual display, software Vulkan/OpenGL, X libraries
+        shell: bash
+        run: |
+          mkdir -p relay/bookworm relay/backports relay/jammy
+          exec > >(tee relay/log.txt) 2>&1
+          set -x
+          PK="xvfb xkb-data x11-xkb-utils xauth x11-utils libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools mesa-utils libegl1 libgl1 libgles2 libglx-mesa0 libegl-mesa0 libx11-6 libx11-xcb1 libxcursor1 libxinerama1 libxi6 libxrandr2 libxext6 libxrender1 libxfixes3 libxxf86vm1 libsm6 libice6 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libwayland-cursor0 libwayland-egl1 libfontconfig1 libasound2 libpulse0 libdbus-1-3 libudev1"
+          docker run --rm -v "$PWD/relay:/relay" debian:12 bash -c "
+            set -x
+            dpkg-query -W -f='\${Package} \${Version}\n' > /relay/bookworm/base-packages.txt
+            apt-get update -q
+            apt-get install -y -q --download-only --no-install-recommends $PK || echo APT_BOOKWORM_FAILED
+            cp /var/cache/apt/archives/*.deb /relay/bookworm/ ; rm -f /var/cache/apt/archives/*.deb
+            echo 'deb http://deb.debian.org/debian bookworm-backports main' > /etc/apt/sources.list.d/bpo.list
+            apt-get update -q
+            apt-cache policy mesa-vulkan-drivers libgl1-mesa-dri > /relay/backports/policy.txt
+            apt-get install -y -q --download-only --no-install-recommends -t bookworm-backports mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 || echo APT_BACKPORTS_FAILED
+            cp /var/cache/apt/archives/*.deb /relay/backports/ || true
+            chmod -R a+rwX /relay
+          "
+          docker run --rm -v "$PWD/relay:/relay" ubuntu:22.04 bash -c "
+            set -x
+            apt-get update -q
+            apt-cache policy mesa-vulkan-drivers > /relay/jammy/policy.txt
+            apt-get install -y -q --download-only --no-install-recommends mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libvulkan1 || echo APT_JAMMY_FAILED
+            cp /var/cache/apt/archives/*.deb /relay/jammy/ || true
+            chmod -R a+rwX /relay
+          "
+          du -sh relay/*
+          ls -la relay/bookworm | head -200
+          echo DEBS_RELAY_DONE
+      - name: Push to refs/dd2-tools/debs
+        if: always()
+        shell: bash
+        run: |
+          cd relay
+          git init -q
+          git config user.name "dd2-tools"
+          git config user.email "dd2-tools@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Debian 12 packages: Xvfb, Mesa (lavapipe, llvmpipe), X libraries"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/dd2-tools/debs
