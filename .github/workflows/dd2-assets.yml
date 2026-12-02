@@ -4,10 +4,17 @@
 # (списки — в DeadlyDistrict2/tools/ci/fetch_assets.py) и кладёт в служебные ссылки refs/dd2-tools/assets-*.
 # В игру попадает только отобранное: оно лежит в DeadlyDistrict2/assets с описанием в CREDITS.md.
 name: DD2 assets
+# Запуск: изменить DeadlyDistrict2/tools/ci/fetch_assets.py (что именно брать) или вручную
+# (gh workflow run dd2-assets.yml --ref ветка -f parts='["tex"]').  Части: tex, models, models2, mh.
 on:
   push:
     branches: ['arena/ee24ed4f-deadlydistrict']
-    paths: ['.github/workflows/dd2-assets.yml', 'DeadlyDistrict2/tools/ci/fetch_assets.py']
+    paths: ['DeadlyDistrict2/tools/ci/fetch_assets.py']
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'Какие части скачать (список JSON)'
+        default: '["tex","models","models2","mh"]'
 permissions:
   contents: write
 concurrency:
@@ -19,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [models2]
+        part: ${{ fromJSON(github.event.inputs.parts || '["tex","models","models2","mh"]') }}
     steps:
       - uses: actions/checkout@v4
         with:

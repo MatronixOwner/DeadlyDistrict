@@ -223,7 +223,8 @@ func _outside(mk: MeshKit) -> void:
 			var p := o2[i] + dir * offs[k]
 			var h := land_height(p) + CURB * maxf(0.0, 1.0 - offs[k] / 5.0)
 			var sand := 1.0 - smoothstep(0.6, 2.0, h)
-			var color := Color(0.25, 0.36, 0.17).lerp(Color(0.66, 0.6, 0.47), sand)
+			# цвет умножается на текстуру травы: 1 — трава как есть, у воды — выгоревшая, под песок
+			var color := Color(0.92, 0.98, 0.9).lerp(Color(1.7, 1.45, 1.0), sand)
 			col.append(mk.vertex("terrain", Vector3(p.x, h, p.y), Vector3.UP, p, Vector2.ZERO, color))
 		ids.append(col)
 	for i in m:

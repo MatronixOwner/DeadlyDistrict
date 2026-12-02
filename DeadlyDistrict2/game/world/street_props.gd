@@ -40,6 +40,7 @@ func build(p_plan: CityPlan, parent: Node3D, buildings: Array[Dictionary]) -> vo
 		o.reverse()
 		_along(o, null, true)
 	_greens(buildings)
+	_outskirts()
 	_flush()
 	_lights()
 
@@ -140,6 +141,39 @@ func _greens(buildings: Array[Dictionary]) -> void:
 			if inner.is_empty():
 				continue
 			_scatter(inner[0], int(absf(Geo.signed_area(inner[0])) / 700.0), 8.0, rects)
+
+
+func _outskirts() -> void:
+	## Рощи за городом: без них район стоял бы посреди голого поля.
+	if plan.outer == null:
+		return
+	var edge := plan.outer.poly
+	var made := 0
+	var tries := 0
+	while made < 46 and tries < 600:
+		tries += 1
+		var ang := rng.randf_range(0.0, TAU)
+		var dir := Vector2(cos(ang), sin(ang))
+		var r0 := Geo.ray_hit(edge, Vector2.ZERO, dir)
+		if r0 < 0.0:
+			continue
+		var centre := dir * (r0 + rng.randf_range(22.0, 260.0))
+		if plan.coast_y(centre.x) - centre.y < 30.0:
+			continue                                    # у воды и в море деревья не растут
+		made += 1
+		for _k in rng.randi_range(3, 9):
+			var p := centre + Vector2(rng.randf_range(-16.0, 16.0), rng.randf_range(-16.0, 16.0))
+			if plan.coast_y(p.x) - p.y < 20.0 or Geo.ray_hit(edge, Vector2.ZERO, p.normalized()) + 12.0 > p.length():
+				continue
+			var variant := rng.randi() % 3
+			var s := rng.randf_range(0.9, 1.5)
+			var cell := Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+			var key := ["tree%d" % variant, cell]
+			if not _batches.has(key):
+				_batches[key] = []
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * s)
+			(_batches[key] as Array).append(Transform3D(basis, Vector3(p.x, plan.height(p) - 0.05, p.y)))
+			counts["wild"] = int(counts.get("wild", 0)) + 1
 
 
 func _scatter(poly: PackedVector2Array, want: int, spacing: float, avoid: Array[PackedVector2Array]) -> void:

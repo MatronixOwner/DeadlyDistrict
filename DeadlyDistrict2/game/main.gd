@@ -349,7 +349,48 @@ func _selftest() -> void:
 	interact()
 	if pl.in_car != null:
 		fails.append("герой не вышел из машины")
-	print("проверка: прошёл %.1f м; проехал %.1f м, разгон до %.0f км/ч; ошибок %d" % [walked, drove, top, fails.size()])
+	# настройки: каждый набор и каждое значение каждой настройки применяются без ошибок,
+	# а меню настроек показывает то, что записано
+	var keep := Settings.data.duplicate()
+	var tried := 0
+	menus.open_settings("pause")
+	for p in [Settings.PRESET_MIN, Settings.PRESET_MED, Settings.PRESET_ULTRA]:
+		Settings.set_preset(p)
+		tried += 1
+		if Settings.detect_preset() != p or int(Settings.get_value("gfx_preset")) != p:
+			fails.append("набор %s не распознан после установки" % Settings.PRESET_NAMES[p])
+		if menus._preset.selected != p:
+			fails.append("меню показывает не тот набор: %d вместо %d" % [menus._preset.selected, p])
+		await get_tree().process_frame
+	for key: String in Settings.DEFAULTS:
+		var def: Variant = Settings.DEFAULTS[key]
+		var values: Array = []
+		if def is bool:
+			values = [true, false]
+		elif key == "fps_limit":
+			values = Settings.FPS_LIMITS.duplicate()
+		elif def is int:
+			values = [0, 1, 2, 3, 4, 5]
+		elif def is float:
+			values = [0.3, 1.0]
+		for v: Variant in values:
+			if def is int and key != "fps_limit" and menus._rows.has(key) and v >= (menus._rows[key] as OptionButton).item_count:
+				continue
+			if key == "gfx_preset" or key == "first_run" or key == "window_mode":
+				continue
+			Settings.set_value(key, v)
+			tried += 1
+		await get_tree().process_frame
+	Settings.set_value("aa", 4)
+	if int(Settings.get_value("gfx_preset")) != Settings.PRESET_CUSTOM:
+		fails.append("после ручной правки набор не стал «Пользовательские»")
+	Settings.data = keep
+	Settings.apply()
+	menus.show_screen("")
+	for limit in Settings.FPS_LIMITS:
+		if not [60, 120, 180, 240].has(limit):
+			fails.append("лишний предел кадров: %d" % limit)
+	print("проверка: прошёл %.1f м; проехал %.1f м, разгон до %.0f км/ч; настроек перебрано %d; ошибок %d" % [walked, drove, top, tried, fails.size()])
 	for f in fails:
 		print("  ОШИБКА: ", f)
 	print("SELFTEST OK" if fails.is_empty() else "SELFTEST FAILED")

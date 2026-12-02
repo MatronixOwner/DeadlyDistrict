@@ -116,7 +116,8 @@ static func water() -> Material:
 
 static func all() -> Dictionary:
 	## Материалы по именам поверхностей, которые выдаёт CityBuilder.
-	var terrain := standard("terrain", "", Color.WHITE, 0.95, 6.0)
+	# земля за городом: трава, подкрашенная по вершинам (у воды — под песок)
+	var terrain := standard("terrain", "grass", Color.WHITE, 0.95, 7.0)
 	terrain.vertex_color_use_as_albedo = true
 	return {
 		"road": road(),
