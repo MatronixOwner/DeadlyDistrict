@@ -15,6 +15,7 @@ var player: Player
 var rig: CameraRig
 var cars: Array[Car] = []
 var test_path := PackedVector3Array()   # путь вдоль дороги от первой машины (для проверки)
+var test_route := PackedVector3Array()  # длинный путь по улицам от первой машины, через перекрёстки (для проверки)
 var build_ms := 0
 var rng := RandomNumberGenerator.new()
 
@@ -85,6 +86,49 @@ func lane_path(e: CityPlan.REdge, from_i: int, lane_from_kerb: float = 1.35) -> 
 	return out
 
 
+func route(e: CityPlan.REdge, from_i: int, length: float, right_of_centre: float = 0.0) -> PackedVector3Array:
+	## Путь по улицам: от точки from_i ребра e в сторону его конца и дальше, через перекрёстки
+	## (на каждом — по возможности прямо), пока не наберётся length метров.
+	## По умолчанию — по самой середине улицы: у бордюров стоят припаркованные машины.
+	var out := PackedVector3Array()
+	var total := 0.0
+	var forward := true
+	var i := from_i
+	var guard := 0
+	while total < length and guard < 60:
+		guard += 1
+		var n := e.centre.size()
+		var last := Vector2.ZERO
+		while i >= 0 and i < n:
+			var j := clampi(i, 0, n - 2)
+			var d := (e.centre[j + 1] - e.centre[j]).normalized() * (1.0 if forward else -1.0)
+			var p := e.centre[i] + Geo.perp(d) * minf(right_of_centre, e.hw - 1.2)
+			var v := Vector3(p.x, plan.height(p) + 0.03, p.y)
+			if not out.is_empty():
+				total += out[out.size() - 1].distance_to(v)
+			out.append(v)
+			last = d
+			i += 1 if forward else -1
+		# перекрёсток: дальше — по ребру, которое меньше всего отклоняется от нашего направления
+		var node := plan.nodes[e.b if forward else e.a]
+		var best: CityPlan.REdge = null
+		var best_dot := -2.0
+		for k in node.edges.size():
+			var cand := plan.edges[node.edges[k]]
+			if cand == e or cand.centre.size() < 4:
+				continue
+			var dot := node.dirs[k].dot(last)
+			if dot > best_dot:
+				best_dot = dot
+				best = cand
+		if best == null:
+			break
+		forward = best.a == node.id
+		e = best
+		i = 0 if forward else e.centre.size() - 1
+	return out
+
+
 func add_car(xf: Transform3D, spec: Dictionary = {}, kind: String = "hatch") -> Car:
 	var car := Car.new().setup(kind, spec)
 	add_child(car)
@@ -106,6 +150,7 @@ func _park_cars() -> void:
 		add_car(road_slot(e, i), {"color": CAR_COLORS[rng.randi() % CAR_COLORS.size()]})
 		if first:
 			test_path = lane_path(e, i)
+			test_route = route(e, i, 900.0)
 		first = false
 		if cars.size() >= 14:
 			break
@@ -115,7 +160,7 @@ func nearest_car(pos: Vector3, reach: float) -> Car:
 	var best: Car = null
 	var bd := reach
 	for c in cars:
-		var d := c.global_position.distance_to(pos)
+		var d := c.distance_to(pos)
 		if d < bd:
 			bd = d
 			best = c

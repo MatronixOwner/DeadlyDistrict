@@ -160,7 +160,7 @@ func interact() -> void:
 		elif not world.leave_car():
 			hud.show_hint("Здесь не выйти: мешает препятствие", 2.0)
 	else:
-		var car := world.nearest_car(world.player.global_position, 3.4)
+		var car := world.nearest_car(world.player.global_position + Vector3(0.0, 0.9, 0.0), 1.9)
 		if car != null and car.speed_kmh() < 10.0:
 			world.enter_car(car)
 			hud.show_hint("W / S — газ и тормоз, A / D — руль, пробел — ручник, H — фары, F — выйти", 6.0)
@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 		hud.set_speed(car.speed_kmh() if car != null else 0.0, car != null)
 		hud.set_place(world.place_name(world.player.global_position))
 		if car == null and hud._hint_t <= 0.0:
-			var near := world.nearest_car(world.player.global_position, 3.4)
+			var near := world.nearest_car(world.player.global_position + Vector3(0.0, 0.9, 0.0), 1.9)
 			hud.hint.text = "F — сесть за руль" if near != null else ""
 
 
@@ -277,8 +277,94 @@ func _steer_along(car: Car, path: PackedVector3Array) -> void:
 		Input.action_press("steer_right", clampf(-side * 3.0, 0.0, 1.0))
 
 
+func _drive_route(car: Car, path: PackedVector3Array, cruise: float, max_frames: int) -> Dictionary:
+	## Проехать по пути (как это сделал бы игрок: газ, тормоз, руль) и записать, как вела себя машина:
+	## отрывалась ли от дороги, теряли ли колёса опору, во что врезалась.
+	var res := {"dist": 0.0, "max_gap": 0.0, "min_gap": 0.0, "air": 0, "all_air": 0, "hits": 0, "max_roll": 0.0, "max_kmh": 0.0, "max_vy": 0.0, "done": false, "frames": 0}
+	var hits := [0]
+	var on_hit := func(b: Node):
+		hits[0] += 1
+		if args.has("verbose"):
+			print("  столкновение: ", b.name, " (", b.get_class(), ") в точке ", car.global_position.snapped(Vector3.ONE * 0.1), ", скорость ", snappedf(car.speed_kmh(), 1.0), " км/ч")
+	car.body_entered.connect(on_hit)
+	var next := 0
+	var prev := car.global_position
+	var base_gap := car.global_position.y - world.ground(car.global_position.x, car.global_position.z)
+	for f in max_frames:
+		var pos := car.global_position
+		var fwd := car.global_transform.basis.z
+		# ближайшая точка пути, которая ещё впереди
+		while next < path.size() - 1 and (path[next] - pos).dot(fwd) < 2.0 and path[next].distance_to(pos) < 25.0:
+			next += 1
+		if next >= path.size() - 1:
+			res["done"] = true
+			break
+		# смотрим вперёд тем дальше, чем быстрее едем
+		var look := next
+		var reach := 7.0 + absf(car.forward_speed) * 0.55
+		while look < path.size() - 1 and path[look].distance_to(pos) < reach:
+			look += 1
+		var to := (path[look] - pos)
+		to.y = 0.0
+		var side := to.normalized().dot(car.global_transform.basis.x)          # влево — положительное
+		# насколько круто путь поворачивает впереди: по нему выбирается скорость
+		var far := mini(look + 6, path.size() - 1)
+		var bend := absf((path[far] - path[look]).normalized().dot(car.global_transform.basis.x))
+		var want := lerpf(cruise, 7.5, clampf(maxf(absf(side), bend) * 2.2, 0.0, 1.0))
+		Input.action_release("steer_left")
+		Input.action_release("steer_right")
+		Input.action_release("accelerate")
+		Input.action_release("brake")
+		if side > 0.01:
+			Input.action_press("steer_left", clampf(side * 4.0, 0.0, 1.0))
+		elif side < -0.01:
+			Input.action_press("steer_right", clampf(-side * 4.0, 0.0, 1.0))
+		if car.forward_speed < want - 0.5:
+			Input.action_press("accelerate", 1.0)
+		elif car.forward_speed > want + 1.5:
+			Input.action_press("brake", clampf((car.forward_speed - want) * 0.25, 0.2, 1.0))
+		await get_tree().physics_frame
+		res["frames"] = f + 1
+		res["dist"] += car.global_position.distance_to(prev)
+		prev = car.global_position
+		var gap := car.global_position.y - world.ground(car.global_position.x, car.global_position.z) - base_gap
+		res["max_gap"] = maxf(res["max_gap"], gap)
+		res["min_gap"] = minf(res["min_gap"], gap)
+		res["max_kmh"] = maxf(res["max_kmh"], car.speed_kmh())
+		res["max_roll"] = maxf(res["max_roll"], absf(rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0)))))
+		var n := 0
+		for w in car.wheels:
+			if not w.is_in_contact():
+				n += 1
+		if n > 0:
+			res["air"] += 1
+			if args.has("verbose"):
+				print("  кадр %d: колёс без опоры %d, точка %s, %.0f км/ч, над дорогой %+.3f, крен %.1f°, руль %.2f, точка пути %d" % [f, n,
+					str(car.global_position.snapped(Vector3.ONE * 0.1)), car.speed_kmh(), gap, rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0))), car.steering, next])
+		if n == 4:
+			res["all_air"] += 1
+		if args.has("verbose") and f % 60 == 0:
+			print("  t=%2d с: путь %.0f м, %.0f км/ч, над дорогой %+.3f м, крен %.1f°, точка пути %d из %d" % [f / 60, res["dist"], car.speed_kmh(), gap,
+				rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0))), next, path.size()])
+	for a: String in ["steer_left", "steer_right", "accelerate", "brake"]:
+		Input.action_release(a)
+	car.body_entered.disconnect(on_hit)
+	res["hits"] = hits[0]
+	return res
+
+
 func _selftest() -> void:
 	## Проверка без окна: герой идёт по тротуару, садится в машину, машина едет и тормозит.
+	if args.has("drive"):
+		_play()
+		world.sky.running = false
+		for _i in 30:
+			await get_tree().physics_frame
+		world.enter_car(world.cars[0])
+		var r := await _drive_route(world.cars[0], world.test_route, float(args.get("cruise", "16")), 60 * 150)
+		print("проезд по городу: ", r)
+		get_tree().quit()
+		return
 	var fails: Array[String] = []
 	_play()
 	world.sky.running = false

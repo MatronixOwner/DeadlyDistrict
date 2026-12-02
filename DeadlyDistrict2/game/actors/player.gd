@@ -10,7 +10,7 @@ const GRAVITY := 15.0
 const RADIUS := 0.32
 const HEIGHT := 1.78
 
-var visual: HumanVisual
+var visual: Human
 var look_yaw := 0.0                 # куда смотрит камера (ставит CameraRig)
 var facing := 0.0                   # куда повёрнут герой
 var in_car: Node3D = null
@@ -34,7 +34,7 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position.y = HEIGHT * 0.5
 	add_child(cs)
-	visual = HumanVisual.new()
+	visual = Human.new().setup("hero")
 	visual.name = "Visual"
 	add_child(visual)
 	_step = Sound.player3d(self, "step", false, -10.0, 30.0)
