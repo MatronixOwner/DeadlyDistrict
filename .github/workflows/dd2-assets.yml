@@ -5,7 +5,8 @@
 # В игру попадает только отобранное: оно лежит в DeadlyDistrict2/assets с описанием в CREDITS.md.
 name: DD2 assets
 # Запуск: изменить DeadlyDistrict2/tools/ci/fetch_assets.py (что именно брать) или вручную
-# (gh workflow run dd2-assets.yml --ref ветка -f parts='["tex"]').  Части: tex, models, models2, mh.
+# (gh workflow run dd2-assets.yml --ref ветка -f parts='["tex"]').  Части: tex, models, models2, mh, extra.
+# При изменении файла скачивается только часть extra (список PH_EXTRA_IDS).
 on:
   push:
     branches: ['arena/ee24ed4f-deadlydistrict']
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.event.inputs.parts || '["tex","models","models2","mh"]') }}
+        part: ${{ fromJSON(github.event.inputs.parts || '["extra"]') }}
     steps:
       - uses: actions/checkout@v4
         with:

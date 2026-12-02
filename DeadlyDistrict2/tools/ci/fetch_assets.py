@@ -22,8 +22,10 @@ import zipfile
 UA = {'User-Agent': 'DeadlyDistrict2-asset-fetch/1.0 (github.com/MatronixOwner/DeadlyDistrict)'}
 OUT = os.environ.get('RELAY', 'relay')
 PART = sys.argv[1] if len(sys.argv) > 1 else 'tex'
-if PART == 'models2':
+if PART in ('models2', 'extra'):
     os.environ['DD2_ONLY_NAMED'] = '1'
+if PART == 'extra':
+    os.environ['DD2_EXTRA'] = '1'
 
 
 def log(*a):
@@ -179,14 +181,19 @@ def ph_textures():
     log('Poly Haven textures: %.1f MB' % (total / 1048576.0))
 
 
+# отдельные модели, которые понадобились позже остальных (часть extra)
+PH_EXTRA_IDS = ['service_pistol']
+
+
 def ph_models():
     folder = os.path.join(OUT, 'ph_models')
     cat = json.loads(get('https://api.polyhaven.com/assets?t=models'))
     save(os.path.join(folder, 'catalogue.json'), json.dumps(cat, indent=0).encode())
     log('Poly Haven models in catalogue:', len(cat))
     total = 0
-    picks = [(k, 'by name') for k in PH_MODEL_IDS if k in cat]
-    log('by name: %d of %d' % (len(picks), len(PH_MODEL_IDS)))
+    ids = PH_EXTRA_IDS if os.environ.get('DD2_EXTRA') == '1' else PH_MODEL_IDS
+    picks = [(k, 'by name') for k in ids if k in cat]
+    log('by name: %d of %d' % (len(picks), len(ids)))
     if os.environ.get('DD2_ONLY_NAMED') != '1':
         picks += ph_pick(cat, PH_MODELS)
     for key, why in picks:
@@ -371,6 +378,7 @@ PARTS = {
     'models': [('Poly Haven models', ph_models), ('Poly Haven HDRIs', ph_hdris)],
     'mh': [('MakeHuman', makehuman)],
     'models2': [('Poly Haven models by name', ph_models)],
+    'extra': [('Poly Haven extra models', ph_models)],
 }
 
 if __name__ == '__main__':
