@@ -1,0 +1,44 @@
+# Deadly District 2: свободные ассеты (CC0) для «песочницы», в которой пишется игра.
+#
+# Песочница не дотягивается до Poly Haven, ambientCG и MakeHuman, поэтому этот сценарий скачивает нужное
+# (списки — в DeadlyDistrict2/tools/ci/fetch_assets.py) и кладёт в служебные ссылки refs/dd2-tools/assets-*.
+# В игру попадает только отобранное: оно лежит в DeadlyDistrict2/assets с описанием в CREDITS.md.
+name: DD2 assets
+on:
+  push:
+    branches: ['arena/ee24ed4f-deadlydistrict']
+    paths: ['.github/workflows/dd2-assets.yml', 'DeadlyDistrict2/tools/ci/fetch_assets.py']
+permissions:
+  contents: write
+concurrency:
+  group: dd2-assets
+  cancel-in-progress: true
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tex, models, mh]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: DeadlyDistrict2/tools/ci
+      - name: Download
+        shell: bash
+        run: |
+          mkdir -p relay
+          RELAY=relay python3 -u DeadlyDistrict2/tools/ci/fetch_assets.py ${{ matrix.part }} > relay/log.txt 2>&1 || echo "exit $?" >> relay/log.txt
+          du -sh relay/* >> relay/log.txt 2>&1 || true
+          tail -5 relay/log.txt
+      - name: Push to refs/dd2-tools/assets-${{ matrix.part }}
+        if: always()
+        shell: bash
+        run: |
+          cd relay
+          git init -q
+          git config user.name "dd2-tools"
+          git config user.email "dd2-tools@users.noreply.github.com"
+          git add -A
+          git commit -q -m "DD2 assets relay: ${{ matrix.part }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/dd2-tools/assets-${{ matrix.part }}
