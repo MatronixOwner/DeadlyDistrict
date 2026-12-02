@@ -120,7 +120,17 @@ func _blocks(mk: MeshKit) -> void:
 		if f.lots.size() == 1:
 			var lot := f.lots[0]
 			_ring(mk, "sidewalk", poly, lot, CURB, CURB)
-			_fill(mk, "grass" if (f.kind == "park" or f.kind == "island") else "lot", lot, CURB)
+			if f.kind == "park" or f.kind == "island":
+				_fill(mk, "grass", lot, CURB)
+			else:
+				# у домов — та же плитка, что на тротуаре (дома стоят по ломаной, а тротуар изогнут: между
+				# ними остаётся клин); во дворе, в глубине квартала, — асфальт
+				var yard := Geo.inset(lot, 3.0)
+				if yard.size() == 1:
+					_ring(mk, "sidewalk", lot, yard[0], CURB, CURB)
+					_fill(mk, "lot", yard[0], CURB)
+				else:
+					_fill(mk, "sidewalk", lot, CURB)
 		else:
 			_fill(mk, "sidewalk", poly, CURB)
 

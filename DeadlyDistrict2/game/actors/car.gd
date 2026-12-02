@@ -8,13 +8,27 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_CAR := 4
 
+const MODELS := "res://assets/models/cars/"
+
+## Виды машин.  seat — где сидит водитель (влево, вверх, вперёд от середины машины на земле);
+## head и tail — фары и задние фонари (половина расстояния между ними, высота, вынос от середины).
+const KINDS := {
+	"hatch": {"model": "hatch", "name": "Стриж", "mass": 1280.0, "wheel_r": 0.32, "force": 4700.0, "top_speed": 50.0,
+		"seat": Vector3(0.37, 0.02, 0.3), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
+}
+
 var driver: Player = null
+var kind := ""
 var spec := {
 	"mass": 1350.0, "length": 4.3, "width": 1.78, "height": 1.42,
 	"wheelbase": 2.62, "track": 1.52, "wheel_r": 0.33,
 	"force": 4300.0, "top_speed": 47.0, "brake": 85.0, "steer": 0.6,
-	"color": Color(0.55, 0.06, 0.07), "model": "",
+	"color": Color(0.55, 0.06, 0.07), "model": "", "name": "Машина",
+	"seat": Vector3(0.36, 0.3, -0.15), "head": Vector3(0.6, 0.7, 2.1), "tail": Vector3(0.6, 0.75, -2.1),
 }
+var model: Node3D = null
+var _wheel_pos := {}                # имя колеса -> где оно стоит в модели
+var _settle := 1.6                  # секунд до «заморозки» машины без водителя
 var wheels: Array[VehicleWheel3D] = []
 var front: Array[VehicleWheel3D] = []
 var rear: Array[VehicleWheel3D] = []
@@ -25,9 +39,17 @@ var _head: Array[SpotLight3D] = []
 var _lamp_mat: StandardMaterial3D
 var _tail_mat: StandardMaterial3D
 var _braking := false
+var _engine: AudioStreamPlayer3D
+var _skid: AudioStreamPlayer3D
+var _horn: AudioStreamPlayer3D
+var _throttle := 0.0
 
 
-func setup(p_spec: Dictionary = {}) -> Car:
+func setup(p_kind: String = "", p_spec: Dictionary = {}) -> Car:
+	kind = p_kind
+	if KINDS.has(p_kind):
+		for k: String in KINDS[p_kind]:
+			spec[k] = KINDS[p_kind][k]
 	for k: String in p_spec:
 		spec[k] = p_spec[k]
 	return self
@@ -42,6 +64,7 @@ func _ready() -> void:
 	linear_damp = 0.02
 	angular_damp = 0.25
 	continuous_cd = true
+	_load_model()
 	var length: float = spec["length"]
 	var width: float = spec["width"]
 	var height: float = spec["height"]
@@ -61,6 +84,12 @@ func _ready() -> void:
 	_wheels()
 	_visual()
 	_lights()
+	_engine = Sound.player3d(self, "engine", true, -6.0, 90.0)
+	_skid = Sound.player3d(self, "skid", true, -8.0, 70.0)
+	_horn = Sound.player3d(self, "horn", false, -2.0, 120.0)
+	contact_monitor = true
+	max_contacts_reported = 3
+	body_entered.connect(_on_hit)
 
 
 func _wheels() -> void:
@@ -73,6 +102,10 @@ func _wheels() -> void:
 			var is_front := zi == 0
 			w.name = "Wheel%s%s" % ["F" if is_front else "R", "L" if xi == 0 else "R"]
 			w.position = Vector3(tr * 0.5 * (1.0 if xi == 0 else -1.0), r + 0.24, wb * 0.5 * (1.0 if is_front else -1.0))
+			if _wheel_pos.has(String(w.name)):
+				# подвеска в покое просаживается на десять сантиметров: точка крепления — выше оси колеса модели
+				var wp: Vector3 = _wheel_pos[String(w.name)]
+				w.position = Vector3(wp.x, wp.y + 0.1, wp.z)
 			w.wheel_radius = r
 			w.wheel_rest_length = 0.2
 			w.suspension_travel = 0.22
@@ -92,22 +125,81 @@ func _wheels() -> void:
 				rear.append(w)
 
 
-func _visual() -> void:
-	var path: String = spec["model"]
-	if path != "" and ResourceLoader.exists(path):
-		var ps: PackedScene = load(path)
-		var model := ps.instantiate()
-		model.name = "Model"
-		add_child(model)
-		# колёса модели переезжают на подвеску
-		for w in wheels:
-			var src := model.find_child(String(w.name), true, false) as Node3D
-			if src != null:
-				src.get_parent().remove_child(src)
-				w.add_child(src)
-				src.transform = Transform3D.IDENTITY
+func _load_model() -> void:
+	## Модель машины: размеры кузова и места колёс берутся из неё.
+	var id: String = spec["model"]
+	var path := MODELS + id + "/" + id + ".glb"
+	if id == "" or not ResourceLoader.exists(path):
 		return
-	_placeholder()
+	var ps: PackedScene = load(path)
+	model = ps.instantiate()
+	model.name = "Model"
+	add_child(model)
+	for wn: String in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
+		var w := model.find_child(wn, true, false) as Node3D
+		if w != null:
+			_wheel_pos[wn] = w.position
+	var body := model.find_child("Body", true, false) as MeshInstance3D
+	if body != null:
+		var box := body.mesh.get_aabb()
+		spec["length"] = box.size.z
+		spec["width"] = minf(box.size.x, 1.95)
+		spec["height"] = box.end.y - 0.28
+	_materials()
+
+
+func _materials() -> void:
+	var id: String = spec["model"]
+	var dir := MODELS + id + "/"
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = spec["color"]
+	paint.metallic = 0.55
+	paint.roughness = 0.3
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 1.0
+	paint.clearcoat_roughness = 0.06
+	if ResourceLoader.exists(dir + "body_ao.png"):
+		paint.albedo_texture = load(dir + "body_ao.png")
+	var inner := StandardMaterial3D.new()
+	inner.albedo_color = Color(0.9, 0.9, 0.9)
+	inner.roughness = 0.6
+	if ResourceLoader.exists(dir + "interior.png"):
+		inner.albedo_texture = load(dir + "interior.png")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.03, 0.045, 0.05, 0.5)
+	glass.roughness = 0.03
+	glass.metallic = 0.2
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tyre := StandardMaterial3D.new()
+	tyre.albedo_color = Color(0.85, 0.85, 0.85)
+	tyre.roughness = 0.55
+	if ResourceLoader.exists(dir + "wheel.png"):
+		tyre.albedo_texture = load(dir + "wheel.png")
+	var by_name := {"body": paint, "interior": inner, "glass": glass, "wheel": tyre}
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i)
+			var key := src.resource_name if src != null else ""
+			if by_name.has(key):
+				mi.set_surface_override_material(i, by_name[key])
+		if mi.name == "Glass":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _visual() -> void:
+	if model == null:
+		_placeholder()
+		return
+	# колёса модели переезжают на подвеску: их крутит и поднимает физика
+	for w in wheels:
+		var src := model.find_child(String(w.name), true, false) as Node3D
+		if src != null:
+			var basis := src.transform.basis
+			src.get_parent().remove_child(src)
+			w.add_child(src)
+			src.transform = Transform3D(basis, Vector3.ZERO)
 
 
 func _placeholder() -> void:
@@ -176,9 +268,11 @@ func _lights() -> void:
 	_tail_mat.emission_enabled = true
 	_tail_mat.emission = Color(1.0, 0.06, 0.03)
 	_tail_mat.emission_energy_multiplier = 0.0
+	var head: Vector3 = spec["head"]
+	var tail: Vector3 = spec["tail"]
 	for side: float in [1.0, -1.0]:
 		var sl := SpotLight3D.new()
-		sl.position = Vector3(width * 0.34 * side, 0.68, length * 0.5 + 0.02)
+		sl.position = Vector3(head.x * side, head.y, head.z + 0.05)
 		sl.rotation = Vector3(deg_to_rad(-7.0), PI, 0.0)         # прожектор светит вдоль -Z; разворачиваем вперёд и чуть вниз
 		sl.spot_range = 46.0
 		sl.spot_angle = 34.0
@@ -199,8 +293,8 @@ func _lights() -> void:
 			q.mesh = b
 			q.material_override = _lamp_mat if is_front else _tail_mat
 			q.position = Vector3(width * 0.34 * side, 0.7, (length * 0.5 + 0.005) * (1.0 if is_front else -1.0))
-			q.name = "LampPlaceholder"
-			q.visible = spec["model"] == ""
+			q.name = "Lamp"
+			q.visible = model == null            # у модели свои фары и фонари: накладки нужны только запасному кузову
 			add_child(q)
 
 
@@ -216,7 +310,53 @@ func _update_tail() -> void:
 	_tail_mat.emission_energy_multiplier = 5.0 if _braking else (1.2 if lights_on else 0.0)
 
 
+func wake() -> void:
+	freeze = false
+	_settle = 1.6
+
+
+func _on_hit(_other: Node) -> void:
+	# удар: чем быстрее ехали, тем громче
+	var v := linear_velocity.length()
+	if v > 3.0:
+		var p := Sound.player3d(self, "crash1", false, clampf(-14.0 + v * 0.7, -14.0, 2.0), 90.0)
+		p.pitch_scale = randf_range(0.85, 1.15)
+		p.finished.connect(p.queue_free)
+		p.play()
+
+
+func _sounds(throttle: float, hand: bool) -> void:
+	var on := driver != null
+	if on and not _engine.playing:
+		_engine.play()
+	elif not on and _engine.playing:
+		_engine.stop()
+	if on:
+		_throttle = lerpf(_throttle, throttle, 0.12)
+		var top: float = spec["top_speed"]
+		# «передачи»: тон растёт с разгоном и падает при переключении
+		var gear := clampf(absf(forward_speed) / top * 5.0, 0.0, 4.999)
+		var rev := fposmod(gear, 1.0) if absf(forward_speed) > 1.0 else 0.0
+		_engine.pitch_scale = 0.62 + rev * 0.75 + _throttle * 0.25 + floorf(gear) * 0.06
+		_engine.volume_db = lerpf(-13.0, -4.0, clampf(_throttle + absf(forward_speed) / top * 0.6, 0.0, 1.0))
+	var sliding := hand and absf(forward_speed) > 6.0
+	if sliding and not _skid.playing:
+		_skid.play()
+	elif not sliding and _skid.playing:
+		_skid.stop()
+
+
 func _physics_process(delta: float) -> void:
+	if driver == null:
+		# машина без водителя, постояв, «замирает»: стоящие у обочин машины не нагружают физику
+		if not freeze:
+			_settle -= delta
+			if _settle <= 0.0 and linear_velocity.length() < 0.15:
+				freeze = true
+		if freeze:
+			if _engine.playing:
+				_engine.stop()
+			return
 	var fwd := global_transform.basis.z
 	forward_speed = linear_velocity.dot(fwd)
 	var throttle := 0.0
@@ -230,6 +370,8 @@ func _physics_process(delta: float) -> void:
 		hand = Input.is_action_pressed("handbrake")
 		if Input.is_action_just_pressed("headlights"):
 			set_lights(not lights_on)
+		if Input.is_action_just_pressed("horn"):
+			_horn.play()
 	var speed := absf(forward_speed)
 	var force: float = spec["force"]
 	var top: float = spec["top_speed"]
@@ -256,6 +398,7 @@ func _physics_process(delta: float) -> void:
 	var limit := lerpf(float(spec["steer"]), 0.085, smoothstep(2.0, 40.0, speed))
 	_steer = move_toward(_steer, steer_in * limit, (2.6 if absf(steer_in) > 0.01 else 3.6) * delta)
 	steering = _steer
+	_sounds(throttle, hand)
 	var braking := brk > 0.05 or hand
 	if braking != _braking:
 		_braking = braking
@@ -270,3 +413,8 @@ func door_point(left: bool = true) -> Vector3:
 	## Где встаёт человек у двери (левая — водительская).
 	var side := 1.0 if left else -1.0
 	return global_transform * Vector3((float(spec["width"]) * 0.5 + 0.65) * side, 0.25, 0.1)
+
+
+func seat_transform() -> Transform3D:
+	## Место водителя (в осях машины).
+	return Transform3D(Basis.IDENTITY, spec["seat"])

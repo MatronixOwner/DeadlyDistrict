@@ -1,0 +1,10 @@
+; Просмотр модели: четыре вида одной картинкой.  Служебный проект, в игру не входит.
+config_version=5
+
+[application]
+config/name="modelview"
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/viewport_width=1600
+window/size/viewport_height=900

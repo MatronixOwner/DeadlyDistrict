@@ -7,6 +7,7 @@ extends Node
 ##                     вместо координат можно написать menu, pause, settings или play
 ##   --frames=N        сколько кадров ждать перед снимком (по умолчанию 12)
 ##   --preset=0..2     набор качества графики для съёмки (0 — минимум, 2 — ультра)
+##   --set=ключ=значение,...   отдельные настройки графики поверх набора (для съёмки)
 ##   --selftest        проверка без окна: мир строится, герой идёт, машина едет
 ##   --seed=N          другой вариант района
 
@@ -19,6 +20,7 @@ var menus: Menus
 var args := {}
 var free_cam: Camera3D
 var _menu_angle := 0.6
+var _ambience: AudioStreamPlayer
 var _scripted := false
 
 
@@ -46,6 +48,7 @@ func _ready() -> void:
 	add_child(hud)
 	menus = Menus.new()
 	add_child(menus)
+	_ambience = Sound.player(self, "ambience", true, -16.0)
 	menus.start_game.connect(_play)
 	menus.resume_game.connect(_play)
 	menus.quit_to_menu.connect(_to_menu)
@@ -53,6 +56,13 @@ func _ready() -> void:
 	_scripted = args.has("shots") or args.has("selftest")
 	if args.has("preset"):
 		Settings.set_preset(int(args["preset"]))
+	if args.has("set"):
+		# отдельные настройки для съёмки: --set=sdfgi=0,volfog=1
+		for kv: String in String(args["set"]).split(",", false):
+			var q := kv.split("=")
+			if q.size() == 2 and Settings.DEFAULTS.has(q[0]):
+				var def: Variant = Settings.DEFAULTS[q[0]]
+				Settings.data[q[0]] = (q[1] != "0") if def is bool else (float(q[1]) if def is float else int(q[1]))
 	if _scripted:
 		Settings.apply()
 		if args.has("shots"):
@@ -66,6 +76,19 @@ func _ready() -> void:
 	_to_menu()
 
 
+func _exit_tree() -> void:
+	# общие запасы материалов и звуков отпускаются при выходе, чтобы движок не жаловался на «забытые» ресурсы
+	Mats._cache.clear()
+	Mats._noise = null
+	Sound._cache.clear()
+	TreeGen._bark = null
+	TreeGen._leaf = null
+	UiTheme._theme = null
+	UiTheme.font_regular = null
+	UiTheme.font_bold = null
+	UiTheme.font_title = null
+
+
 # ----------------------------------------------------------------------
 # состояния
 # ----------------------------------------------------------------------
@@ -76,7 +99,7 @@ func _to_menu() -> void:
 	hud.visible = false
 	world.player.control = false
 	world.sky.running = false
-	world.sky.set_hour(17.6)
+	world.sky.set_hour(15.6)
 	free_cam.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -95,6 +118,8 @@ func _play() -> void:
 		hud.show_hint("WASD — идти, Shift — бежать, пробел — прыжок, F — сесть в машину, T — промотать время", 9.0)
 	if not _scripted:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not _ambience.playing:
+			_ambience.play()
 
 
 func _pause() -> void:
@@ -175,6 +200,9 @@ func _shots() -> void:
 		var p := v.split(":")
 		if p.size() < 3:
 			continue
+		if state == State.MENU and p[2] != "menu":
+			_play()                                     # иначе камеру продолжит водить главное меню
+			world.sky.running = false
 		world.sky.set_hour(float(p[1]))
 		menus.show_screen("")
 		hud.visible = false
@@ -189,6 +217,21 @@ func _shots() -> void:
 			world.rig.cam.make_current()
 			hud.visible = true
 			hud.set_clock(world.sky.clock())
+			hud.set_place(world.place_name(world.player.global_position))
+		elif p[2] == "car":
+			# машина крупным планом: три четверти спереди-слева
+			var car := world.cars[0]
+			var off := _vec(p[3]) if p.size() > 3 else Vector3(3.4, 1.5, 4.8)
+			free_cam.make_current()
+			free_cam.look_at_from_position(car.global_transform * off, car.global_position + Vector3(0.0, 0.7, 0.0))
+		elif p[2] == "drive":
+			if world.player.in_car == null:
+				world.enter_car(world.cars[0])
+			world.rig.cam.make_current()
+			world.rig.yaw = world.cars[0].rotation.y + PI
+			hud.visible = true
+			hud.set_clock(world.sky.clock())
+			hud.set_speed(0.0, true)
 			hud.set_place(world.place_name(world.player.global_position))
 		else:
 			var from := _vec(p[2])

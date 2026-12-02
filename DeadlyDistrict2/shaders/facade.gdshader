@@ -45,7 +45,7 @@ void vertex() {
 }
 
 // комната за стеклом: rp — точка входа (x, y — в ячейке, м), dir — луч внутрь, box — ширина, высота, глубина
-vec3 room(vec3 rp, vec3 dir, vec3 box, vec2 cell, float seed, out float depth_k) {
+vec3 room(vec3 rp, vec3 dir, vec3 box, vec2 cell, float seed, bool shop, out float depth_k) {
 	float tx = dir.x > 0.0 ? (box.x - rp.x) / max(dir.x, 1e-4) : rp.x / max(-dir.x, 1e-4);
 	float ty = dir.y > 0.0 ? (box.y - rp.y) / max(dir.y, 1e-4) : rp.y / max(-dir.y, 1e-4);
 	float tz = box.z / max(-dir.z, 1e-4);
@@ -55,15 +55,27 @@ vec3 room(vec3 rp, vec3 dir, vec3 box, vec2 cell, float seed, out float depth_k)
 	base = mix(vec3(dot(base, vec3(0.333))), base, 0.35);       // стены комнат — приглушённых цветов
 	vec3 col;
 	if (t == tz) {
-		// дальняя стена: на ней тёмный прямоугольник — дверь или шкаф
-		col = base;
-		float door = hash21(cell * 1.7 + seed);
-		float dx = abs(hit.x / box.x - (0.25 + 0.5 * door));
-		if (dx < 0.13 && hit.y < box.y * 0.72) col *= 0.45;
+		col = base * 0.9;
+		if (shop) {
+			// магазин: на дальней стене полки с товаром — ряды цветных пятен
+			float shelf = fract(hit.y * 1.9);
+			vec2 item = floor(vec2(hit.x * 3.3, hit.y * 1.9));
+			vec3 goods = 0.25 + 0.7 * hash23(item + seed);
+			col = shelf < 0.12 ? base * 0.35 : mix(base * 0.5, goods, step(0.3, hash21(item * 1.3 + seed)) * step(shelf, 0.78));
+		} else {
+			// комната: на дальней стене тёмный прямоугольник — дверь или шкаф, рядом картина
+			float door = hash21(cell * 1.7 + seed);
+			float dx = abs(hit.x / box.x - (0.25 + 0.5 * door));
+			if (dx < 0.13 && hit.y < box.y * 0.72) col *= 0.4;
+			float px = abs(hit.x / box.x - fract(door + 0.45));
+			if (px < 0.07 && abs(hit.y / box.y - 0.55) < 0.09) col = 0.3 + 0.5 * hash23(cell + 5.0);
+		}
 	} else if (t == ty) {
-		col = dir.y > 0.0 ? vec3(0.82, 0.82, 0.8) : vec3(0.42, 0.33, 0.25);
+		col = dir.y > 0.0 ? vec3(0.85, 0.85, 0.83) : vec3(0.3, 0.24, 0.18);
+		// на потолке — светильники
+		if (dir.y > 0.0 && shop && fract(hit.z * 0.6) < 0.2 && fract(hit.x * 0.5) < 0.6) col = vec3(1.6);
 	} else {
-		col = base * 0.82;
+		col = base * 0.6;
 	}
 	depth_k = clamp(-hit.z / box.z, 0.0, 1.0);
 	return col;
@@ -162,11 +174,25 @@ void fragment() {
 		if (sill || band || cornice) { albedo = trim_color; rough = 0.7; nrm = N; }
 		if (y < 0.5) { albedo = mix(albedo, plinth_color, 0.85); rough = 0.8; }
 		if (shop && fy > gf_h - 0.88 && fy < gf_h - 0.14 && fx > 0.25 && fx < bw - 0.25) {
-			// вывеска: у каждого магазина своя; ночью подсвечена
+			// вывеска: у каждого магазина своя — тёмная или цветная полоса с «буквами».
+			// Буквы — условные: ряд светлых знаков разной ширины, издали читается как надпись
 			vec3 sc = hash23(vec2(bx, seed * 3.7));
-			sc = mix(vec3(0.12), 0.25 + 0.75 * sc, step(0.35, hash21(vec2(bx * 5.1, seed))));
-			albedo = sc; rough = 0.45; nrm = N;
-			emission = sc * 0.9 * dd_night;
+			bool dark = hash21(vec2(bx * 5.1, seed)) < 0.45;
+			vec3 bg = dark ? vec3(0.05, 0.05, 0.06) : mix(vec3(0.5), 0.15 + 0.6 * sc, 0.8);
+			vec3 ink = dark ? mix(vec3(0.95), 0.4 + 0.6 * sc, 0.5) : vec3(0.96);
+			float cw = 0.26;
+			float margin = 0.5 + 0.8 * hash21(vec2(bx, seed + 2.0));
+			float gx = (fx - margin) / cw;
+			float gid = floor(gx);
+			float gh = hash21(vec2(gid + bx * 17.0, seed));
+			float yy = (fy - (gf_h - 0.51)) / 0.2;                 // -1..1 по высоте строки
+			bool inside = fx > margin && fx < bw - margin && abs(yy) < 1.0 && gh > 0.16;
+			float gf_ = fract(gx);
+			// знак: вертикальные и горизонтальные штрихи в клетке
+			bool stroke = gf_ > 0.14 && gf_ < 0.86 && (gf_ < 0.32 || gf_ > 0.68 || abs(yy - (gh * 2.0 - 1.0) * 0.7) < 0.22 || (gh > 0.6 && abs(yy) > 0.78));
+			bool letter = inside && stroke;
+			albedo = letter ? ink : bg; rough = 0.45; nrm = N;
+			emission = (letter ? ink * 1.6 : bg * 0.25) * dd_night;
 		}
 	} else if (!in1) {
 		// откос проёма: сверху тёмный, снизу — подоконник, по бокам — стена в тени
@@ -204,14 +230,16 @@ void fragment() {
 				vec3 cc = mix(vec3(0.82, 0.8, 0.74), 0.5 + 0.5 * hash23(cell + 3.0), 0.3);
 				if (curtain >= 0.28) cc *= 0.82 + 0.18 * step(0.5, fract(qm.y * 14.0));
 				albedo = cc; rough = 0.9; nrm = N;
-				if (lit) emission = cc * lamp * 0.55 * dd_night;
+				if (lit) emission = cc * lamp * 0.3 * dd_night;
 			} else {
 				float dk;
-				vec3 rc = room(vec3(p1.x, p1.y, 0.0), -vts, vec3(bw, fh, room_d), cell, seed, dk);
+				vec3 rc = room(vec3(p1.x, p1.y, 0.0), -vts, vec3(bw, fh, room_d), cell, seed, shop, dk);
 				vec3 day = rc * mix(0.34, 0.1, dk);
 				albedo = day * (1.0 - 0.6 * dd_night);
-				if (lit) emission = rc * lamp * mix(1.5, 0.75, dk) * (shop ? 1.5 : 1.0) * dd_night;
-				rough = 0.05; spec = 0.6; nrm = N;
+				// днём в комнате светло от окна (в витрине ещё и свой свет): её видно сквозь отражение неба
+				emission = rc * mix(1.0, 0.3, dk) * (shop ? 0.2 : 0.07) * (1.0 - dd_night);
+				if (lit) emission = rc * lamp * mix(0.6, 0.3, dk) * dd_night;
+				rough = 0.06; spec = shop ? 0.35 : 0.5; nrm = N;
 			}
 		}
 		ao = 1.0;

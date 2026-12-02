@@ -8,6 +8,7 @@ const CAR_COLORS: Array[Color] = [Color(0.55, 0.06, 0.07), Color(0.08, 0.1, 0.16
 
 var plan := CityPlan.new()
 var builder := CityBuilder.new()
+var street := StreetProps.new()
 var sky: DayNight
 var city: Node3D
 var player: Player
@@ -26,6 +27,9 @@ func build(seed: int = 1) -> void:
 	sky = DayNight.new()
 	add_child(sky)
 	city = builder.build(plan, self)
+	street.build(plan, city, builder.buildings)
+	sky.hour_changed.connect(_on_hour)
+	_on_hour(sky.hour)
 	player = Player.new()
 	add_child(player)
 	var sp := spawn_point()
@@ -36,7 +40,12 @@ func build(seed: int = 1) -> void:
 	rig.yaw = sp.basis.get_euler().y + PI
 	_park_cars()
 	build_ms = Time.get_ticks_msec() - t0
-	print("DD2 мир: %s; домов %d, машин %d; построен за %d мс" % [plan.describe(), builder.buildings.size(), cars.size(), build_ms])
+	print("DD2 мир: %s; домов %d, машин %d, фонарей %d, деревьев %d; построен за %d мс" % [plan.describe(), builder.buildings.size(),
+		cars.size(), street.lights.size(), int(street.counts.get("tree0", 0)) + int(street.counts.get("tree1", 0)) + int(street.counts.get("tree2", 0)), build_ms])
+
+
+func _on_hour(_h: float) -> void:
+	street.update(sky.night, [38.0, 70.0, 115.0][clampi(int(Settings.get_value("lights")), 0, 2)])
 
 
 func ground(x: float, z: float) -> float:
@@ -64,7 +73,7 @@ func road_slot(e: CityPlan.REdge, i: int, lane_from_kerb: float = 1.35) -> Trans
 	var j := clampi(i, 0, e.centre.size() - 2)
 	var d := (e.centre[j + 1] - e.centre[j]).normalized()
 	var p := e.centre[j] + Geo.perp(d) * (e.hw - lane_from_kerb)      # на плане «влево» — на местности вправо по ходу
-	var pos := Vector3(p.x, plan.height(p) + 0.45, p.y)
+	var pos := Vector3(p.x, plan.height(p) + 0.03, p.y)        # сразу на колёсах: машине не нужно «падать» на дорогу
 	return Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), pos)
 
 
@@ -76,8 +85,8 @@ func lane_path(e: CityPlan.REdge, from_i: int, lane_from_kerb: float = 1.35) -> 
 	return out
 
 
-func add_car(xf: Transform3D, spec: Dictionary = {}) -> Car:
-	var car := Car.new().setup(spec)
+func add_car(xf: Transform3D, spec: Dictionary = {}, kind: String = "hatch") -> Car:
+	var car := Car.new().setup(kind, spec)
 	add_child(car)
 	car.global_transform = xf
 	car.reset_physics_interpolation()
@@ -117,7 +126,14 @@ func enter_car(car: Car) -> void:
 	player.in_car = car
 	player.set_hidden(true)
 	car.driver = player
+	car.wake()
+	# герой садится за руль: его фигура переезжает в машину
+	player.visual.reparent(car, false)
+	player.visual.transform = car.seat_transform()
+	player.visual.visible = true
+	player.visual.play("Driving", 0.0)
 	rig.follow(car, true)
+	_door(car)
 
 
 func leave_car() -> bool:
@@ -137,25 +153,42 @@ func leave_car() -> bool:
 		q.exclude = [car.get_rid()]
 		if space.intersect_shape(q, 1).is_empty():
 			car.driver = null
+			car.wake()
 			player.in_car = null
+			player.visual.reparent(player, false)
+			player.visual.transform = Transform3D.IDENTITY
 			player.set_hidden(false)
 			player.teleport(p, car.rotation.y)
 			rig.follow(player, false)
+			_door(car)
 			return true
 	return false
 
 
+func _door(car: Car) -> void:
+	var p := Sound.player3d(car, "door", false, -6.0, 40.0)
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
 func place_name(pos: Vector3) -> String:
-	var r := Vector2(pos.x, pos.z).length()
-	if r < 60.0:
+	var p := Vector2(pos.x, pos.z)
+	var r := p.length()
+	if r < 62.0:
 		return "Круглая площадь"
-	if Vector2(pos.x, pos.z).y > plan.coast_y(pos.x) - 70.0:
+	if p.y > plan.coast_y(pos.x) - 75.0:
 		return "Набережная"
-	if r < 125.0:
+	for f in plan.faces:
+		if f.kind == "park" and Geo.inside(f.poly, p):
+			return "Городской сад"
+	if r < 130.0:
 		return "Старый центр"
-	if r < 225.0:
-		return "Средний пояс"
-	return "Внешний бульвар"
+	var ang := fposmod(rad_to_deg(atan2(p.y, p.x)), 360.0)
+	if r > 215.0 and (ang < 40.0 or ang > 330.0):
+		return "Деловой квартал"
+	if r < 230.0:
+		return "Кольцевая улица"
+	return "Бульварное кольцо"
 
 
 func apply_settings() -> void:
@@ -177,11 +210,11 @@ func apply_settings() -> void:
 	env.sdfgi_read_sky_light = true
 	env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
 	env.volumetric_fog_enabled = bool(Settings.get_value("volfog"))
-	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_density = 0.005
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 220.0
 	env.volumetric_fog_gi_inject = 0.6
-	env.volumetric_fog_ambient_inject = 0.4
+	env.volumetric_fog_ambient_inject = 0.25
 	env.glow_enabled = bool(Settings.get_value("glow"))
 	var sh := clampi(int(Settings.get_value("shadows")), 0, 3)
 	sky.shadows = sh > 0
@@ -190,4 +223,5 @@ func apply_settings() -> void:
 	sky.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if sh == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	var dist := clampi(int(Settings.get_value("draw_distance")), 0, 2)
 	rig.cam.far = [900.0, 1800.0, 3500.0][dist]
+	_on_hour(sky.hour)
 	env.fog_density = [0.0019, 0.0011, 0.0007][dist]

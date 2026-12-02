@@ -117,9 +117,9 @@ func set_hour(h: float) -> void:
 	sky_mat.set_shader_parameter("cloud_shade", shade)
 	env.fog_light_color = hor.lerp(top, 0.3)
 	env.fog_light_energy = lerpf(1.0, 0.25, night)
-	env.ambient_light_energy = lerpf(0.75, 1.0, night)
+	env.ambient_light_energy = lerpf(0.75, 0.5, night)
 	env.background_energy_multiplier = 1.0
-	env.tonemap_exposure = lerpf(0.82, 1.15, night)
+	env.tonemap_exposure = lerpf(0.82, 1.0, night)
 	RenderingServer.global_shader_parameter_set("dd_night", night)
 	hour_changed.emit(hour)
 

@@ -1,13 +1,11 @@
 Наборы текстур и их исходники (все — CC0).  Файл пишет tools/make_textures.py.
 
 asphalt        https://ambientcg.com/a/Asphalt031
+bark           https://ambientcg.com/a/Bark014
 brick          https://polyhaven.com/a/red_brick_03
-brick_yellow   https://ambientcg.com/a/Bricks105
 concrete       https://ambientcg.com/a/Concrete034
 grass          https://ambientcg.com/a/Grass004
 paving         https://polyhaven.com/a/large_floor_tiles_02
 plaster        https://polyhaven.com/a/painted_plaster_wall
-plaza          https://ambientcg.com/a/PavingStones151
 roof           https://ambientcg.com/a/Gravel043
-sand           https://polyhaven.com/a/aerial_beach_01
 yard           https://ambientcg.com/a/Asphalt025C

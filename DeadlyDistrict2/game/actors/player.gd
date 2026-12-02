@@ -16,6 +16,8 @@ var facing := 0.0                   # куда повёрнут герой
 var in_car: Node3D = null
 var control := true
 var speed_h := 0.0
+var _stride := 0.0
+var _step: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func _ready() -> void:
 	visual = HumanVisual.new()
 	visual.name = "Visual"
 	add_child(visual)
+	_step = Sound.player3d(self, "step", false, -10.0, 30.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -69,6 +72,14 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
 	speed_h = Vector2(velocity.x, velocity.z).length()
+	# шаги: чем быстрее идём, тем длиннее шаг
+	if is_on_floor() and speed_h > 0.5:
+		_stride += speed_h * delta
+		var stride_len := lerpf(0.72, 1.25, clampf((speed_h - 1.5) / 5.0, 0.0, 1.0))
+		if _stride >= stride_len:
+			_stride = 0.0
+			_step.pitch_scale = randf_range(0.9, 1.12)
+			_step.play()
 	if speed_h > 0.35:
 		facing = lerp_angle(facing, atan2(velocity.x, velocity.z), 1.0 - exp(-12.0 * delta))
 	visual.rotation.y = facing

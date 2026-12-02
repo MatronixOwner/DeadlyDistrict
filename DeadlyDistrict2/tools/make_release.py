@@ -45,8 +45,8 @@ T — промотать время на час, Esc — пауза и наст�
 Настройки графики: Esc -> «Настройки».  Наборы «Минимум», «Среднее», «Ультра» и свои значения,
 ограничение 60 / 120 / 180 / 240 кадров в секунду, счётчик кадров.
 
-Игра сделана на Godot 4.7.2 (godotengine.org, лицензия MIT).  Модели, текстуры и анимации — свободные (CC0);
-список — в файле CREDITS.md в репозитории игры.
+Игра сделана на Godot 4.7.2 (godotengine.org, лицензия MIT).  Чьи модели, текстуры и анимации использованы
+и на каких условиях — в файле «Авторы и лицензии.txt».
 '''
 
 
@@ -72,6 +72,8 @@ def main():
         z.writestr(NAME + '/Безопасный запуск.bat', SAFE_BAT)
         z.writestr(NAME + '/Запуск с журналом.bat', LOG_BAT)
         z.writestr(NAME + '/Прочти меня.txt', README.format(version=version).replace('\n', '\r\n').encode('utf-8-sig'))
+        credits = open(os.path.join(ROOT, 'CREDITS.md'), encoding='utf-8').read()
+        z.writestr(NAME + '/Авторы и лицензии.txt', credits.replace('\n', '\r\n').encode('utf-8-sig'))
     size = os.path.getsize(ZIP) / 1048576.0
     print('%s: %.1f МБ, версия %s' % (os.path.relpath(ZIP, ROOT), size, version))
     for f in files:

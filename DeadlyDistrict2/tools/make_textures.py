@@ -25,14 +25,12 @@ SETS = {
     'asphalt': ('acg', 'Asphalt031'),
     'yard': ('acg', 'Asphalt025C'),
     'paving': ('ph', 'large_floor_tiles_02'),
-    'plaza': ('acg', 'PavingStones151'),
     'concrete': ('acg', 'Concrete034'),
     'grass': ('acg', 'Grass004'),
     'roof': ('acg', 'Gravel043'),
     'plaster': ('ph', 'painted_plaster_wall'),
     'brick': ('ph', 'red_brick_03'),
-    'brick_yellow': ('acg', 'Bricks105'),
-    'sand': ('ph', 'aerial_beach_01'),
+    'bark': ('acg', 'Bark014'),
 }
 
 IMPORT = '''[remap]
