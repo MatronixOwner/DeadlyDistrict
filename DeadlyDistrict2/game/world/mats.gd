@@ -41,7 +41,7 @@ static func standard(key: String, set_name: String, color: Color, rough: float, 
 	m.metallic = metallic
 	var a := tex(set_name, "albedo")
 	if a != null:
-		m.albedo_color = Color.WHITE.lerp(color, 0.0)
+		m.albedo_color = Color.WHITE
 		m.albedo_texture = a
 		var nm := tex(set_name, "normal")
 		if nm != null:
@@ -129,9 +129,10 @@ static func all() -> Dictionary:
 		"concrete": standard("concrete", "concrete", Color(0.55, 0.54, 0.52), 0.85, 3.0),
 		"metal": standard("metal", "", Color(0.3, 0.31, 0.33), 0.45, 1.0, 0.9),
 		"dark": standard("dark", "", Color(0.06, 0.06, 0.07), 0.6),
-		"facade_plaster": facade("facade_plaster", "plaster"),
-		"facade_brick": facade("facade_brick", "brick"),
-		"facade_concrete": facade("facade_concrete", "concrete_wall"),
+		"facade_plaster": facade("facade_plaster", "plaster", {"wall_tile": 4.0}),
+		"facade_brick": facade("facade_brick", "brick", {"wall_tile": 2.2, "frame_color": Color(0.92, 0.92, 0.9),
+			"trim_color": Color(0.78, 0.76, 0.72)}),
+		"facade_concrete": facade("facade_concrete", "concrete", {"wall_tile": 3.5}),
 		"facade_glass": facade("facade_glass", "", {"glass_wall": 1.0, "frame_color": Color(0.12, 0.13, 0.15),
 			"trim_color": Color(0.2, 0.21, 0.23), "plinth_color": Color(0.1, 0.1, 0.11)}),
 	}

@@ -9,16 +9,20 @@ var speed := 1.0 / 60.0             # игровых часов в секунд�
 var running := true
 
 var env := Environment.new()
-var sky_mat := ProceduralSkyMaterial.new()
+var sky_mat := ShaderMaterial.new()
 var sun := DirectionalLight3D.new()
 var moon := DirectionalLight3D.new()
 var world_env := WorldEnvironment.new()
 var night := 0.0                    # 0 — день, 1 — ночь
+var cloud_cover := 0.42
+var shadows := true                 # включены ли тени в настройках
 
 
 func _ready() -> void:
 	name = "DayNight"
 	var sky := Sky.new()
+	sky_mat.shader = load("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("cloud_noise", Mats.noise())
 	sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -55,7 +59,7 @@ func _ready() -> void:
 	moon.name = "Moon"
 	moon.shadow_enabled = false
 	moon.light_color = Color(0.62, 0.72, 1.0)
-	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	add_child(moon)
 	set_hour(hour)
 
@@ -82,9 +86,10 @@ func set_hour(h: float) -> void:
 
 	if sd.y > -0.12:
 		sun.look_at_from_position(sd * 100.0, Vector3.ZERO, Vector3.UP if absf(sd.y) < 0.99 else Vector3.RIGHT)
-	sun.light_energy = 1.5 * day
+	sun.light_energy = 2.6 * day
 	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.56, 0.3), low)
 	sun.visible = day > 0.002
+	sun.shadow_enabled = shadows and sun.visible
 	var md := (-sd + Vector3(0.25, 0.5, 0.1)).normalized()
 	if md.y < 0.15:
 		md.y = 0.15
@@ -101,17 +106,20 @@ func set_hour(h: float) -> void:
 	var hor_night := Color(0.035, 0.045, 0.075)
 	var top := top_day.lerp(top_set, low * day).lerp(top_night, night)
 	var hor := hor_day.lerp(hor_set, low * day).lerp(hor_night, night)
-	sky_mat.sky_top_color = top
-	sky_mat.sky_horizon_color = hor
-	sky_mat.ground_horizon_color = hor
-	sky_mat.ground_bottom_color = hor.lerp(Color(0.05, 0.05, 0.05), 0.6)
-	sky_mat.sun_angle_max = 28.0
-	sky_mat.sun_curve = 0.12
+	sky_mat.set_shader_parameter("zenith", top)
+	sky_mat.set_shader_parameter("horizon", hor)
+	sky_mat.set_shader_parameter("ground", hor.lerp(Color(0.05, 0.05, 0.05), 0.6))
+	sky_mat.set_shader_parameter("night", night)
+	sky_mat.set_shader_parameter("cloud_cover", cloud_cover)
+	var lit := Color(1.0, 0.98, 0.95).lerp(Color(1.0, 0.72, 0.5), low * day).lerp(Color(0.1, 0.12, 0.18), night)
+	var shade := Color(0.6, 0.66, 0.76).lerp(Color(0.42, 0.36, 0.45), low * day).lerp(Color(0.03, 0.035, 0.055), night)
+	sky_mat.set_shader_parameter("cloud_lit", lit)
+	sky_mat.set_shader_parameter("cloud_shade", shade)
 	env.fog_light_color = hor.lerp(top, 0.3)
-	env.fog_light_energy = lerpf(1.0, 0.4, night)
-	env.ambient_light_energy = lerpf(1.0, 1.6, night)
-	env.background_energy_multiplier = lerpf(1.0, 1.3, night)
-	env.tonemap_exposure = lerpf(1.0, 1.35, night)
+	env.fog_light_energy = lerpf(1.0, 0.25, night)
+	env.ambient_light_energy = lerpf(0.75, 1.0, night)
+	env.background_energy_multiplier = 1.0
+	env.tonemap_exposure = lerpf(0.82, 1.15, night)
 	RenderingServer.global_shader_parameter_set("dd_night", night)
 	hour_changed.emit(hour)
 

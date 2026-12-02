@@ -2,37 +2,192 @@ class_name World
 extends Node3D
 ## Мир игры: район, небо, герой, транспорт.
 
+const CAR_COLORS: Array[Color] = [Color(0.55, 0.06, 0.07), Color(0.08, 0.1, 0.16), Color(0.75, 0.76, 0.78),
+	Color(0.05, 0.05, 0.055), Color(0.16, 0.26, 0.42), Color(0.5, 0.5, 0.52), Color(0.82, 0.8, 0.74),
+	Color(0.12, 0.3, 0.2), Color(0.62, 0.38, 0.1)]
+
 var plan := CityPlan.new()
 var builder := CityBuilder.new()
 var sky: DayNight
 var city: Node3D
+var player: Player
+var rig: CameraRig
+var cars: Array[Car] = []
+var test_path := PackedVector3Array()   # путь вдоль дороги от первой машины (для проверки)
 var build_ms := 0
+var rng := RandomNumberGenerator.new()
 
 
 func build(seed: int = 1) -> void:
 	name = "World"
 	var t0 := Time.get_ticks_msec()
+	rng.seed = seed * 31 + 7
 	plan.generate(seed)
 	sky = DayNight.new()
 	add_child(sky)
 	city = builder.build(plan, self)
+	player = Player.new()
+	add_child(player)
+	var sp := spawn_point()
+	player.teleport(sp.origin, sp.basis.get_euler().y)
+	rig = CameraRig.new()
+	add_child(rig)
+	rig.follow(player, false)
+	rig.yaw = sp.basis.get_euler().y + PI
+	_park_cars()
 	build_ms = Time.get_ticks_msec() - t0
-	print("DD2 мир: %s; домов %d; построен за %d мс" % [plan.describe(), builder.buildings.size(), build_ms])
+	print("DD2 мир: %s; домов %d, машин %d; построен за %d мс" % [plan.describe(), builder.buildings.size(), cars.size(), build_ms])
 
 
 func ground(x: float, z: float) -> float:
-	## Высота земли (дороги) в точке мира.
+	## Высота дороги в точке мира.
 	return plan.height(Vector2(x, z))
 
 
 func spawn_point() -> Transform3D:
-	## Где появляется герой: тротуар у площади, лицом к центру.
+	## Где появляется герой: тротуар проспекта у площади, лицом к центру.
 	var e := plan.edges[0]
 	for cand in plan.edges:
 		if cand.kind == "avenue":
 			e = cand
 			break
-	var i := mini(4, e.centre.size() - 1)
-	var p := e.right[i] + (e.right[i] - e.centre[i]).normalized() * 2.0
+	var i := mini(5, e.centre.size() - 1)
+	var out := (e.left[i] - e.centre[i]).normalized()
+	var p := e.left[i] + out * 2.0
 	var pos := Vector3(p.x, plan.height(p) + CityBuilder.CURB + 0.05, p.y)
-	return Transform3D(Basis.IDENTITY, pos)
+	var to_centre := (-p).normalized()
+	return Transform3D(Basis(Vector3.UP, atan2(to_centre.x, to_centre.y)), pos)
+
+
+func road_slot(e: CityPlan.REdge, i: int, lane_from_kerb: float = 1.35) -> Transform3D:
+	## Место у правого бордюра (по ходу от a к b) в точке i ребра: машина стоит вдоль дороги.
+	var j := clampi(i, 0, e.centre.size() - 2)
+	var d := (e.centre[j + 1] - e.centre[j]).normalized()
+	var p := e.centre[j] + Geo.perp(d) * (e.hw - lane_from_kerb)      # на плане «влево» — на местности вправо по ходу
+	var pos := Vector3(p.x, plan.height(p) + 0.45, p.y)
+	return Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), pos)
+
+
+func lane_path(e: CityPlan.REdge, from_i: int, lane_from_kerb: float = 1.35) -> PackedVector3Array:
+	## Точки вдоль правого края дороги от места from_i до конца ребра (по ним едет проверка).
+	var out := PackedVector3Array()
+	for j in range(from_i, e.centre.size() - 1):
+		out.append(road_slot(e, j, lane_from_kerb).origin)
+	return out
+
+
+func add_car(xf: Transform3D, spec: Dictionary = {}) -> Car:
+	var car := Car.new().setup(spec)
+	add_child(car)
+	car.global_transform = xf
+	car.reset_physics_interpolation()
+	cars.append(car)
+	return car
+
+
+func _park_cars() -> void:
+	# одна машина — рядом с героем, остальные — вдоль улиц
+	var first := true
+	for e in plan.edges:
+		if e.kind == "ring" or e.centre.size() < 14:
+			continue
+		if not first and rng.randf() > 0.45:
+			continue
+		var i := 7 if first else rng.randi_range(6, e.centre.size() - 7)
+		add_car(road_slot(e, i), {"color": CAR_COLORS[rng.randi() % CAR_COLORS.size()]})
+		if first:
+			test_path = lane_path(e, i)
+		first = false
+		if cars.size() >= 14:
+			break
+
+
+func nearest_car(pos: Vector3, reach: float) -> Car:
+	var best: Car = null
+	var bd := reach
+	for c in cars:
+		var d := c.global_position.distance_to(pos)
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+
+func enter_car(car: Car) -> void:
+	player.in_car = car
+	player.set_hidden(true)
+	car.driver = player
+	rig.follow(car, true)
+
+
+func leave_car() -> bool:
+	var car := player.in_car as Car
+	if car == null:
+		return false
+	var space := get_world_3d().direct_space_state
+	for left: bool in [true, false]:
+		var p := car.door_point(left)
+		var q := PhysicsShapeQueryParameters3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = Player.RADIUS
+		cap.height = Player.HEIGHT
+		q.shape = cap
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0.0, Player.HEIGHT * 0.5 + 0.15, 0.0))
+		q.collision_mask = 1 | 4
+		q.exclude = [car.get_rid()]
+		if space.intersect_shape(q, 1).is_empty():
+			car.driver = null
+			player.in_car = null
+			player.set_hidden(false)
+			player.teleport(p, car.rotation.y)
+			rig.follow(player, false)
+			return true
+	return false
+
+
+func place_name(pos: Vector3) -> String:
+	var r := Vector2(pos.x, pos.z).length()
+	if r < 60.0:
+		return "Круглая площадь"
+	if Vector2(pos.x, pos.z).y > plan.coast_y(pos.x) - 70.0:
+		return "Набережная"
+	if r < 125.0:
+		return "Старый центр"
+	if r < 225.0:
+		return "Средний пояс"
+	return "Внешний бульвар"
+
+
+func apply_settings() -> void:
+	## Настройки графики, которые относятся к миру: окружение, тени, дальность.
+	var env := sky.env
+	var ao := int(Settings.get_value("ssao"))
+	env.ssao_enabled = ao > 0
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssil_enabled = bool(Settings.get_value("ssil"))
+	env.ssil_radius = 5.0
+	env.ssr_enabled = bool(Settings.get_value("ssr"))
+	env.ssr_max_steps = 56
+	env.sdfgi_enabled = bool(Settings.get_value("sdfgi"))
+	env.sdfgi_cascades = 6
+	env.sdfgi_min_cell_size = 0.4
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_read_sky_light = true
+	env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	env.volumetric_fog_enabled = bool(Settings.get_value("volfog"))
+	env.volumetric_fog_density = 0.006
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 220.0
+	env.volumetric_fog_gi_inject = 0.6
+	env.volumetric_fog_ambient_inject = 0.4
+	env.glow_enabled = bool(Settings.get_value("glow"))
+	var sh := clampi(int(Settings.get_value("shadows")), 0, 3)
+	sky.shadows = sh > 0
+	sky.sun.shadow_enabled = sh > 0 and sky.sun.visible
+	sky.sun.directional_shadow_max_distance = [80.0, 110.0, 200.0, 320.0][sh]
+	sky.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if sh == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var dist := clampi(int(Settings.get_value("draw_distance")), 0, 2)
+	rig.cam.far = [900.0, 1800.0, 3500.0][dist]
+	env.fog_density = [0.0019, 0.0011, 0.0007][dist]

@@ -1,0 +1,63 @@
+# Deadly District 2: проверка сборки на настоящей Windows.
+#
+# Берёт архив DeadlyDistrict2/release/DeadlyDistrict2-win64.zip, запускает игру на машине GitHub с Windows:
+# сначала проверку без окна (мир строится, герой идёт, машина едет), потом съёмку кадра тремя способами
+# отрисовки.  Видеокарты на этих машинах нет, поэтому рисует программный адаптер Windows (WARP) — это
+# проверка «запускается ли и что рисует», а не скорости.  Журналы и кадры кладутся в служебную ссылку
+# refs/dd2-tools/ci-windows (см. dd2-tools.yml).
+name: DD2 Windows test
+on:
+  push:
+    branches: ['arena/ee24ed4f-deadlydistrict']
+    paths: ['.github/workflows/dd2-wintest.yml', 'DeadlyDistrict2/release/DeadlyDistrict2-win64.zip']
+permissions:
+  contents: write
+concurrency:
+  group: dd2-wintest
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: DeadlyDistrict2/release
+      - name: Run the game
+        shell: bash
+        run: |
+          mkdir -p relay
+          exec > >(tee relay/log.txt) 2>&1
+          set -x
+          unzip -q DeadlyDistrict2/release/DeadlyDistrict2-win64.zip -d game
+          cd game/DeadlyDistrict2
+          ls -la
+          systeminfo | grep -i -E "OS Name|OS Version|Total Physical" || true
+          VIEWS="plaza:13:70,16,60:0,4,0;play:10:play;menu:17.6:menu"
+          R="$GITHUB_WORKSPACE/relay"
+          echo "=== selftest (no window)"
+          timeout 300 ./DeadlyDistrict2.console.exe --headless -- --selftest > "$R/selftest.txt" 2>&1; echo "exit $?" >> "$R/selftest.txt"
+          tail -5 "$R/selftest.txt"
+          echo "=== default renderer (Vulkan, then the fallbacks)"
+          timeout 600 ./DeadlyDistrict2.console.exe --resolution 1280x720 -- --shots="$R/default" --views="$VIEWS" --frames=4 > "$R/default.txt" 2>&1; echo "exit $?" >> "$R/default.txt"
+          tail -8 "$R/default.txt"
+          echo "=== Direct3D 12"
+          timeout 600 ./DeadlyDistrict2.console.exe --rendering-driver d3d12 --resolution 1280x720 -- --shots="$R/d3d12" --views="$VIEWS" --frames=4 > "$R/d3d12.txt" 2>&1; echo "exit $?" >> "$R/d3d12.txt"
+          tail -8 "$R/d3d12.txt"
+          echo "=== OpenGL (safe launch)"
+          timeout 600 ./DeadlyDistrict2.console.exe --rendering-method gl_compatibility --resolution 1280x720 -- --shots="$R/opengl" --views="$VIEWS" --frames=4 > "$R/opengl.txt" 2>&1; echo "exit $?" >> "$R/opengl.txt"
+          tail -8 "$R/opengl.txt"
+          cp "$APPDATA/DeadlyDistrict2/logs/godot.log" "$R/godot-last.log" 2>/dev/null || true
+          ls -la "$R" "$R"/* || true
+          echo WINTEST_DONE
+      - name: Push to refs/dd2-tools/ci-windows
+        if: always()
+        shell: bash
+        run: |
+          cd relay
+          git init -q
+          git config user.name "dd2-tools"
+          git config user.email "dd2-tools@users.noreply.github.com"
+          git add -A
+          git commit -q -m "DD2 Windows test results"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/dd2-tools/ci-windows

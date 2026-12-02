@@ -1,58 +1,203 @@
 extends Node
-## Deadly District 2 — запуск игры.
+## Deadly District 2 — запуск игры и её состояния: меню, игра, пауза.
 ##
 ## Ключи (после «--» в командной строке):
 ##   --shots=ПАПКА     снять кадры из списка --views и выйти (для проверки картинки и для README)
-##   --views="имя:час:x,y,z:tx,ty,tz;..."   точки съёмки: время суток, откуда и куда смотреть
-##   --frames=N        сколько кадров ждать перед снимком (по умолчанию 20)
-##   --selftest        проверка без окна: мир строится, герой ходит, машина едет
+##   --views="имя:час:x,y,z:tx,ty,tz;..."   точки съёмки: время суток, откуда и куда смотреть;
+##                     вместо координат можно написать menu, pause, settings или play
+##   --frames=N        сколько кадров ждать перед снимком (по умолчанию 12)
+##   --preset=0..2     набор качества графики для съёмки (0 — минимум, 2 — ультра)
+##   --selftest        проверка без окна: мир строится, герой идёт, машина едет
+##   --seed=N          другой вариант района
 
+enum State { MENU, PLAY, PAUSE }
+
+var state := State.MENU
 var world: World
+var hud: Hud
+var menus: Menus
 var args := {}
-var cam: Camera3D
+var free_cam: Camera3D
+var _menu_angle := 0.6
+var _scripted := false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	InputSetup.setup()
 	world = World.new()
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	world.build(int(args.get("seed", "1")))
-	cam = Camera3D.new()
-	cam.name = "ShotCamera"
-	cam.fov = 60.0
-	cam.far = 4000.0
-	cam.near = 0.2
-	add_child(cam)
-	cam.make_current()
-	if args.has("shots"):
-		_shots.call_deferred()
+	Settings.world = world
+	free_cam = Camera3D.new()
+	free_cam.name = "FreeCamera"
+	free_cam.fov = 58.0
+	free_cam.near = 0.2
+	free_cam.far = 4000.0
+	free_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(free_cam)
+	hud = Hud.new()
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(hud)
+	menus = Menus.new()
+	add_child(menus)
+	menus.start_game.connect(_play)
+	menus.resume_game.connect(_play)
+	menus.quit_to_menu.connect(_to_menu)
+	menus.quit_game.connect(func(): get_tree().quit())
+	_scripted = args.has("shots") or args.has("selftest")
+	if args.has("preset"):
+		Settings.set_preset(int(args["preset"]))
+	if _scripted:
+		Settings.apply()
+		if args.has("shots"):
+			_shots.call_deferred()
+		else:
+			_selftest.call_deferred()
+		return
+	Settings.first_run()
+	Settings.apply()
+	Settings.apply_window()
+	_to_menu()
+
+
+# ----------------------------------------------------------------------
+# состояния
+# ----------------------------------------------------------------------
+func _to_menu() -> void:
+	state = State.MENU
+	get_tree().paused = false
+	menus.show_screen("main")
+	hud.visible = false
+	world.player.control = false
+	world.sky.running = false
+	world.sky.set_hour(17.6)
+	free_cam.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _play() -> void:
+	var from_menu := state == State.MENU
+	state = State.PLAY
+	get_tree().paused = false
+	menus.show_screen("")
+	hud.visible = true
+	world.player.control = true
+	world.rig.cam.make_current()
+	if from_menu:
+		world.sky.set_hour(9.0)
+		world.sky.running = true
+		hud.show_hint("WASD — идти, Shift — бежать, пробел — прыжок, F — сесть в машину, T — промотать время", 9.0)
+	if not _scripted:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _pause() -> void:
+	state = State.PAUSE
+	get_tree().paused = true
+	menus.show_screen("pause")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if _scripted:
+		return
+	if ev.is_action_pressed("pause"):
+		if state == State.PLAY:
+			_pause()
+		elif state == State.PAUSE:
+			if menus.current == "settings":
+				Settings.save_file()
+				menus.show_screen("pause")
+			else:
+				_play()
+		elif state == State.MENU and menus.current == "settings":
+			Settings.save_file()
+			menus.show_screen("main")
+		get_viewport().set_input_as_handled()
+	elif state == State.PLAY:
+		if ev.is_action_pressed("interact"):
+			interact()
+		elif ev.is_action_pressed("time_forward"):
+			world.sky.set_hour(fposmod(world.sky.hour + 1.0, 24.0))
+
+
+func interact() -> void:
+	if world.player.in_car != null:
+		var car := world.player.in_car as Car
+		if car.speed_kmh() > 12.0:
+			hud.show_hint("Сначала остановитесь", 2.0)
+		elif not world.leave_car():
+			hud.show_hint("Здесь не выйти: мешает препятствие", 2.0)
 	else:
-		var sp := world.spawn_point()
-		cam.look_at_from_position(sp.origin + Vector3(6.0, 4.0, 6.0), sp.origin + Vector3(0.0, 1.0, 0.0))
+		var car := world.nearest_car(world.player.global_position, 3.4)
+		if car != null and car.speed_kmh() < 10.0:
+			world.enter_car(car)
+			hud.show_hint("W / S — газ и тормоз, A / D — руль, пробел — ручник, H — фары, F — выйти", 6.0)
 
 
+func _process(delta: float) -> void:
+	if state == State.MENU:
+		# главное меню: камера медленно облетает площадь
+		_menu_angle += delta * 0.035
+		var c := Vector3(0.0, world.ground(0.0, 0.0), 0.0)
+		var p := c + Vector3(cos(_menu_angle) * 150.0, 46.0, sin(_menu_angle) * 150.0)
+		free_cam.look_at_from_position(p, c + Vector3(0.0, 14.0, 0.0))
+	elif state == State.PLAY:
+		hud.set_clock(world.sky.clock())
+		var car := world.player.in_car as Car
+		hud.set_speed(car.speed_kmh() if car != null else 0.0, car != null)
+		hud.set_place(world.place_name(world.player.global_position))
+		if car == null and hud._hint_t <= 0.0:
+			var near := world.nearest_car(world.player.global_position, 3.4)
+			hud.hint.text = "F — сесть за руль" if near != null else ""
+
+
+# ----------------------------------------------------------------------
+# съёмка и проверка
+# ----------------------------------------------------------------------
 func _shots() -> void:
 	var dir: String = args["shots"]
 	DirAccess.make_dir_recursive_absolute(dir)
-	var frames := int(args.get("frames", "20"))
+	var frames := int(args.get("frames", "12"))
 	var views: String = args.get("views", "")
 	if views == "":
-		views = "top:13:0,620,1:0,0,0;plaza:13:60,14,60:0,3,0;street:16.5:120,7,20:30,4,5"
+		views = "top:13:0,640,1:0,0,0;plaza:13:70,16,60:0,4,0;street:16.5:150,7.5,-18:40,6,-8"
+	_play()
 	world.sky.running = false
+	hud.visible = false
 	for v in views.split(";", false):
 		var p := v.split(":")
-		if p.size() < 4:
+		if p.size() < 3:
 			continue
-		var from := _vec(p[2])
-		var to := _vec(p[3])
 		world.sky.set_hour(float(p[1]))
-		var up := Vector3.UP
-		if absf((to - from).normalized().y) > 0.98:
-			up = Vector3(0, 0, -1)
-		cam.look_at_from_position(from, to, up)
+		menus.show_screen("")
+		hud.visible = false
+		if p[2] == "menu":
+			_to_menu()
+			world.sky.set_hour(float(p[1]))
+		elif p[2] == "pause" or p[2] == "settings":
+			world.rig.cam.make_current()
+			hud.visible = true
+			menus.show_screen(p[2])
+		elif p[2] == "play":
+			world.rig.cam.make_current()
+			hud.visible = true
+			hud.set_clock(world.sky.clock())
+			hud.set_place(world.place_name(world.player.global_position))
+		else:
+			var from := _vec(p[2])
+			var to := _vec(p[3])
+			var up := Vector3.UP
+			if absf((to - from).normalized().y) > 0.98:
+				up = Vector3(0, 0, -1)
+			free_cam.make_current()
+			free_cam.look_at_from_position(from, to, up)
 		for _i in frames:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -66,3 +211,103 @@ func _shots() -> void:
 func _vec(s: String) -> Vector3:
 	var q := s.split(",")
 	return Vector3(float(q[0]), float(q[1]), float(q[2]))
+
+
+func _steer_along(car: Car, path: PackedVector3Array) -> void:
+	## Рулить к точке пути метрах в десяти впереди машины.
+	if path.is_empty():
+		return
+	var pos := car.global_position
+	var fwd := car.global_transform.basis.z
+	var best := path[path.size() - 1]
+	for p in path:
+		if (p - pos).dot(fwd) > 9.0:
+			best = p
+			break
+	var to := best - pos
+	var side := to.normalized().dot(car.global_transform.basis.x)       # влево — положительное
+	Input.action_release("steer_left")
+	Input.action_release("steer_right")
+	if side > 0.02:
+		Input.action_press("steer_left", clampf(side * 3.0, 0.0, 1.0))
+	elif side < -0.02:
+		Input.action_press("steer_right", clampf(-side * 3.0, 0.0, 1.0))
+
+
+func _selftest() -> void:
+	## Проверка без окна: герой идёт по тротуару, садится в машину, машина едет и тормозит.
+	var fails: Array[String] = []
+	_play()
+	world.sky.running = false
+	var pl := world.player
+	for _i in 30:
+		await get_tree().physics_frame
+	var p0 := pl.global_position
+	if not pl.is_on_floor():
+		fails.append("герой не стоит на земле: y=%.2f" % p0.y)
+	Input.action_press("move_forward")
+	for _i in 120:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	var walked := pl.global_position.distance_to(p0)
+	if walked < 5.0:
+		fails.append("герой прошёл %.2f м за 2 с" % walked)
+	if absf(pl.global_position.y - world.ground(pl.global_position.x, pl.global_position.z)) > 0.6:
+		fails.append("герой не на уровне земли: y=%.2f" % pl.global_position.y)
+	# машина
+	var car := world.cars[0]
+	pl.teleport(car.door_point(true))
+	for _i in 20:
+		await get_tree().physics_frame
+	interact()
+	if pl.in_car != car:
+		fails.append("герой не сел в машину")
+	var c0 := car.global_position
+	if args.has("verbose"):
+		car.body_entered.connect(func(b: Node): print("  столкновение с ", b.name, " на ", car.global_position.distance_to(c0), " м, скорость ", car.forward_speed))
+	Input.action_press("accelerate")
+	var hits := [0]
+	car.contact_monitor = true
+	car.max_contacts_reported = 4
+	car.body_entered.connect(func(_b: Node): hits[0] += 1)
+	for _i in 150:
+		await get_tree().physics_frame
+		_steer_along(car, world.test_path)
+		if args.has("verbose") and _i % 30 == 0:
+			print("  кадр %d: путь %.1f м, скорость %.1f м/с, высота над дорогой %.2f" % [_i, car.global_position.distance_to(c0), car.forward_speed,
+				car.global_position.y - world.ground(car.global_position.x, car.global_position.z)])
+	Input.action_release("accelerate")
+	Input.action_release("steer_left")
+	Input.action_release("steer_right")
+	var drove := car.global_position.distance_to(c0)
+	var top := car.speed_kmh()
+	if drove < 15.0:
+		fails.append("машина проехала %.1f м за 2,5 с" % drove)
+	if hits[0] > 0:
+		fails.append("машина, которую ведут вдоль дороги, во что-то врезалась (%d раз)" % hits[0])
+	if car.forward_speed < 3.0:
+		fails.append("машина едет не вперёд: %.1f м/с" % car.forward_speed)
+	Input.action_press("brake")
+	var yaw0 := car.rotation.y
+	var stop_frames := 0
+	for _i in 300:
+		await get_tree().physics_frame
+		stop_frames += 1
+		if car.forward_speed < 0.5:
+			break
+	Input.action_release("brake")
+	if args.has("verbose"):
+		print("  торможение: %d кадров, скорость %.2f м/с, поворот %.2f рад, крен %.2f, y %.2f" % [stop_frames, car.forward_speed,
+			angle_difference(yaw0, car.rotation.y), car.rotation.z, car.global_position.y - world.ground(car.global_position.x, car.global_position.z)])
+	if car.speed_kmh() > 8.0:
+		fails.append("машина не остановилась: %.0f км/ч" % car.speed_kmh())
+	for _i in 30:
+		await get_tree().physics_frame
+	interact()
+	if pl.in_car != null:
+		fails.append("герой не вышел из машины")
+	print("проверка: прошёл %.1f м; проехал %.1f м, разгон до %.0f км/ч; ошибок %d" % [walked, drove, top, fails.size()])
+	for f in fails:
+		print("  ОШИБКА: ", f)
+	print("SELFTEST OK" if fails.is_empty() else "SELFTEST FAILED")
+	get_tree().quit(0 if fails.is_empty() else 1)

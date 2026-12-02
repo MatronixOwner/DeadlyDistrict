@@ -18,7 +18,7 @@ uniform vec3 paint_color : source_color = vec3(0.78, 0.78, 0.76);
 global uniform float dd_wet;
 
 varying vec3 wpos;
-varying vec4 par;
+varying flat vec4 par;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

@@ -22,10 +22,10 @@ uniform float glass_wall = 0.0;         // 1 — стена из стекла ц
 
 global uniform float dd_night;
 
-varying vec4 par0;
-varying vec4 par1;
-varying vec2 wall_size;
-varying vec3 tint;
+varying flat vec4 par0;
+varying flat vec4 par1;
+varying flat vec2 wall_size;
+varying flat vec3 tint;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -79,7 +79,7 @@ void fragment() {
 	float bay_w = max(par0.x, 0.5);
 	float floor_h = max(par0.y, 1.0);
 	float gf_h = max(par0.z, 1.0);
-	float seed = par0.w;
+	float seed = floor(par0.w * 16.0 + 0.5) / 16.0;     // округлено: иначе случайные числа «шумят» от точки к точке
 	float W = wall_size.x;
 	float H = wall_size.y;
 	float x = UV.x;
@@ -143,9 +143,10 @@ void fragment() {
 		vec3 arm = texture(wall_arm, wuv).rgb;
 		ao = arm.r;
 		rough = arm.g;
-		vec3 nm = texture(wall_normal, wuv).rgb * 2.0 - 1.0;
-		nm.xy *= normal_strength;
-		nrm = normalize(T * nm.x + UPV * nm.y + N * nm.z);
+		// карта нормалей хранит только два канала (так она сжата): третий восстанавливается
+		vec2 nxy = (texture(wall_normal, wuv).rg * 2.0 - 1.0) * normal_strength;
+		float nz = sqrt(max(1.0 - dot(nxy, nxy), 0.05));
+		nrm = normalize(T * nxy.x + UPV * nxy.y + N * nz);
 	} else {
 		albedo = tint;
 	}

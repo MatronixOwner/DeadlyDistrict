@@ -15,10 +15,10 @@ const STYLES := [
 			Color(0.71, 0.61, 0.53), Color(0.80, 0.72, 0.68)]},
 	# кирпич
 	{"mat": "facade_brick", "bay": 3.0, "fh": 3.1, "gf": 4.0, "ww": 0.45, "wh": 0.52, "style": 0.0,
-		"tints": [Color(0.60, 0.33, 0.26), Color(0.52, 0.35, 0.30), Color(0.68, 0.58, 0.47), Color(0.47, 0.30, 0.25)]},
+		"tints": [Color(1.0, 1.0, 1.0), Color(0.92, 0.88, 0.86), Color(1.05, 0.98, 0.9), Color(0.85, 0.82, 0.8)]},
 	# панельные дома
 	{"mat": "facade_concrete", "bay": 3.4, "fh": 2.9, "gf": 3.4, "ww": 0.58, "wh": 0.5, "style": 1.0,
-		"tints": [Color(0.72, 0.72, 0.70), Color(0.80, 0.78, 0.72), Color(0.66, 0.70, 0.74), Color(0.76, 0.74, 0.66)]},
+		"tints": [Color(0.95, 0.95, 0.93), Color(1.0, 0.97, 0.9), Color(0.86, 0.9, 0.95), Color(0.98, 0.95, 0.85)]},
 	# стеклянные башни
 	{"mat": "facade_glass", "bay": 1.7, "fh": 3.7, "gf": 5.2, "ww": 0.9, "wh": 0.9, "style": 0.0,
 		"tints": [Color(0.16, 0.18, 0.2), Color(0.12, 0.15, 0.17), Color(0.2, 0.2, 0.21)]},
@@ -203,7 +203,7 @@ func _outside(mk: MeshKit) -> void:
 		return
 	_ring(mk, "sidewalk", o2, o, CURB, CURB)
 	# земля кольцами от тротуара наружу
-	var offs: Array[float] = [0.0, 5.0, 14.0, 34.0, 80.0, 180.0, 400.0, 900.0, 2200.0]
+	var offs: Array[float] = [0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 25.0, 31.0, 38.0, 48.0, 62.0, 85.0, 130.0, 220.0, 420.0, 900.0, 2200.0]
 	var m := o2.size()
 	var ids: Array[PackedInt32Array] = []
 	for i in m:
