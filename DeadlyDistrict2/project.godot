@@ -6,7 +6,7 @@ config_version=5
 
 config/name="Deadly District 2"
 config/description="Криминальный боевик с открытым миром. Вторая часть «Гиблого района»."
-config/version="0.1.0"
+config/version="0.2.0"
 run/main_scene="res://game/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="DeadlyDistrict2"
