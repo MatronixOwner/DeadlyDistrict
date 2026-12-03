@@ -3,9 +3,9 @@ extends Node3D
 ##   godot --path . res://tests/pose_mocap.tscn -- КАТАЛОГ
 
 var shots := [
-	["Walk", 0.35], ["Walk", 0.9], ["Walk", 1.4],
-	["Jog_Fwd", 0.35], ["Jog_Fwd", 0.85],
-	["Sprint", 0.3], ["Sprint", 0.75],
+	["Walk", 0.15], ["Walk", 0.45], ["Walk", 0.8],
+	["Jog_Fwd", 0.15], ["Jog_Fwd", 0.45],
+	["Sprint", 0.15], ["Sprint", 0.45],
 	["Jump", 0.2], ["Jump", 0.45],
 ]
 var i := 0

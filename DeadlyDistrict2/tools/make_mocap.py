@@ -67,8 +67,10 @@ CLIPS = {
     'Jump': dict(bvh='49_04.bvh', title='прыжок с разбега', air=True),
 }
 
-BVH_FPS = 120.0
-KEY_EVERY = 2          # ключи каждый N-й кадр BVH (итог 60 к/с)
+BVH_FPS = 120.0        # fps источника захвата
+TARGET_FPS = 120.0     # fps манекена и экспорта
+FPS_RATIO = 1.0        # TARGET_FPS / BVH_FPS, кадры ключей растягиваются под него
+KEY_EVERY = 2          # ключи каждый N-й кадр источника (для 120 к/с итог 60 к/с)
 
 
 def quat_between(v0, v1):
@@ -90,7 +92,7 @@ def quat_between(v0, v1):
 def load_scene():
     """Манекен в чистой сцене."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.scene.render.fps = int(BVH_FPS)   # иначе кадры запекания переводятся в секунды по 24 fps
+    bpy.context.scene.render.fps = int(TARGET_FPS)   # кадры ключей растянуты под TARGET_FPS / fps источника
     bpy.ops.import_scene.gltf(filepath=GLTF)
     return [o for o in bpy.context.scene.objects if o.type == 'ARMATURE'][0]
 
@@ -142,7 +144,7 @@ def pose_dist(rot, f1, f2):
     return d
 
 
-def cut_loop(rot, head, tail, n, seconds):
+def cut_loop(rot, head, tail, n, seconds, lo=0.30):
     """Окно [a, b): целое число шагов, позы концов совпадают."""
     motion = (head['Hips'][n - 1] - head['Hips'][0])
     motion.z = 0.0
@@ -150,7 +152,7 @@ def cut_loop(rot, head, tail, n, seconds):
         motion = Vector((0.0, -1.0, 0.0))
     motion.normalize()
     sig = [(tail['LeftUpLeg'][i] - head['LeftUpLeg'][i]).dot(motion) for i in range(n)]
-    p = autocorr_period(sig, 0.30 * BVH_FPS, min(1.45 * BVH_FPS, n // 2)) or int(1.0 * BVH_FPS)
+    p = autocorr_period(sig, lo * BVH_FPS, min(1.45 * BVH_FPS, n // 2)) or int(1.0 * BVH_FPS)
     want = (seconds[0] + seconds[1]) / 2.0
     cycles = max(2, min(4, int(round(want * BVH_FPS / p))))
     span = int(round(cycles * p))
@@ -208,8 +210,11 @@ def retarget(rig, bvh, out_name, spec):
     ryaw = Quaternion((0.0, 0.0, 1.0), -yaw)
     print('  доворот %.1f°' % math.degrees(yaw))
 
-    a, b = (cut_air(head, n) if spec.get('air') else cut_loop(rot, head, tail, n, spec['seconds']))
-    idx = list(range(a, b + 1, KEY_EVERY))
+    if spec.get('full'):
+        a, b = 1, n - 1    # сэмпл индексируется до n-1; у Mixamo последний кадр == первому
+    else:
+        a, b = (cut_air(head, n) if spec.get('air') else cut_loop(rot, head, tail, n, spec['seconds'], lo=spec.get('period_lo', 0.30)))
+    idx = list(range(a, b + 1, spec.get('key_every', KEY_EVERY)))
     if idx[-1] != b:
         idx.append(b)
     secs = (b - a) / BVH_FPS
@@ -220,6 +225,24 @@ def retarget(rig, bvh, out_name, spec):
     vx = float(np.polyfit(t, xs, 1)[0])
     vy = float(np.polyfit(t, ys_, 1)[0])
     speed = math.hypot(vx, vy) * BVH_FPS * scale
+    if speed < 0.3:
+        # In Place: бёдра стоят; скорость тела = скорость стопы в опоре (знаконезависимо —
+        # захват может разворачиваться на месте, тогда ось «вперёд» фиксированная врёт)
+        for foot in ('LeftFoot', 'RightFoot'):
+            zs = [head[foot][i].z for i in range(a, b + 1)]
+            th = min(zs) + 0.30 * (max(zs) - min(zs))
+            stance = [i for i in range(a, b) if head[foot][i].z < th]
+            if len(stance) > 4:
+                vv = []
+                for j in stance[:-1]:
+                    d = head[foot][j + 1] - head[foot][j]
+                    d.z = 0.0
+                    vv.append(d.length * BVH_FPS * scale)
+                vv.sort()
+                med = vv[len(vv) // 2]
+                if os.environ.get('MOCAP_SPEED_DBG'):
+                    print('    [spd] %s: stance %d, медиана %.2f, макс %.2f' % (foot, len(stance), med, vv[-1]))
+                speed = max(speed, med)
     print('  скорость захвата %.2f м/с, длина %.2f с, ключей %d' % (speed, secs, len(idx)))
 
     # мировой покой обеих сторон (объекты identity, но на всякий случай через matrix_world)
@@ -253,7 +276,7 @@ def retarget(rig, bvh, out_name, spec):
     hips_rest_w = (ow @ hips_R).translation           # мировой покой бёдер
 
     for k, i in enumerate(idx):
-        f = i - a + 1
+        f = int(round((i - a) * FPS_RATIO)) + 1
         dx = xs[i - a] - xs[0] - vx * (i - a)
         dy = ys_[i - a] - ys_[0] - vy * (i - a)
         dz = head['Hips'][i].z - head['Hips'][a].z

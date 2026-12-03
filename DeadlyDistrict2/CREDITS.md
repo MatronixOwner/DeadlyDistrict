@@ -51,12 +51,11 @@ Stunt Rally (<https://github.com/stuntrally/blendfiles>, `cars/HI`), где её
 из <https://github.com/J-Ponzo/gltf-universal-animation-library>. Манекен — временная фигура героя: настоящие люди
 появятся в следующих версиях.
 
-Клипы передвижения (ходьба, бег трусцой, спринт, прыжок) — **настоящая мокап-захватка** из базы движений
-**Carnegie Mellon University** (CMU Graphics Lab Motion Capture Database, <http://mocap.cs.cmu.edu/>),
-лицензия: свободное использование для любых целей, перепродажа данных запрещена; при публикации базу необходимо
-указывать. Использованы записи: 35_01 «Walk Forward with Relaxed Arms», 02_03 «Jog Forward with Quick Strides»,
-16_56 «Running strides», 49_04 «Run into a Broad Leap». Клипы перенесены на манекен скриптом
-`tools/make_mocap.py` (Blender, ретаргет); каталог BVH — зеркало <https://github.com/jvcleave/CMUMotionCatalog>.
+Клипы передвижения — **Mixamo** (Adobe): ходьба, бег, бег-спринт (X Bot) и Running Jump; разрешения Mixamo
+позволяют использование в бесплатных и коммерческих проектах. Источники-зеркала: X Bot с клипами walk/run —
+примеры three.js (<https://github.com/mrdoob/three.js>, MIT); Running Jump — набор Godot-Parkour
+(<https://github.com/Gab-ani/Godot-Parkour-And-Advanced-Movement>, MIT). Клипы перенесены на манекен скриптом
+`tools/make_mixamo.py` (Blender, ретаргет); резервный конвейер на мокапе CMU — `tools/make_mocap.py`.
 Манекен — временная фигура героя: настоящие люди появятся в следующих версиях.
 
 ## Шрифты
