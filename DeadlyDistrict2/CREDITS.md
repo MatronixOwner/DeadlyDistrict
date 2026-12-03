@@ -36,33 +36,20 @@
 | электрический шкаф | [utility_box_01](https://polyhaven.com/a/utility_box_01) |
 | мешок с мусором | [trashbag](https://polyhaven.com/a/trashbag) |
 
-## Машины
+## Машина «Стриж»
 
-Модели взяты из набора игры Stunt Rally (<https://github.com/stuntrally/blendfiles>, `cars/*`), где их
-собрал CryHam. Что сделано здесь (`tools/convert_cars.py`): модель повёрнута и поставлена на колёса,
-салон и колёса упрощены, машина перекрашивается игрой.
+Модель **Hyundai i20** — автор **ANDREO12**, лицензия **CC-BY 4.0**
+(<https://sketchfab.com/3d-models/hyundai-i20-c1f8bb74d4ef4ec9aa56a6ad159476c3>). Взята из набора игры
+Stunt Rally (<https://github.com/stuntrally/blendfiles>, `cars/HI`), где её подготовил CryHam: развёртка,
+запечённое затенение, салон. Что изменено здесь (`tools/convert_cars.py`): модель повёрнута и поставлена
+на колёса, салон и колёса упрощены, текстуры уменьшены, машина переименована и перекрашивается игрой.
 
-| В игре | Исходник | Автор, лицензия |
-|---|---|---|
-| «Стриж» | Hyundai i20 | ANDREO12, CC-BY 4.0 (<https://sketchfab.com/3d-models/hyundai-i20-c1f8bb74d4ef4ec9aa56a6ad159476c3>) |
-| «БМВ» | BMW M3 GT3 (E92) | Neubi, CC Zero (<https://www.blendswap.com/blends/view/19869>) |
+## Человек и анимации
 
-Салон «Стрижа» — работа CryHam (развёртка, запечённое затенение); у «БМВ» салон из того же исходника,
-упрощён программой.
-
-## Люди
-
-Фигуры сделаны параметрически в **MakeHuman** (makehumancommunity.org, лицензия AGPL3, сами модели и
-материалы — CC0): шесть персонажей — герой и пять прохожих — собраны программой `tools/make_people.py`,
-скелеты приведены к общему профилю (`tools/make_bonemaps.gd`). Анимации — **Universal Animation Library**,
+Манекен и 46 анимаций (ходьба, бег, прыжок, посадка за руль и другие) — **Universal Animation Library**,
 автор **Quaternius**, лицензия CC0 (<https://quaternius.com/packs/universalanimationlibrary.html>); файлы взяты
-из <https://github.com/J-Ponzo/gltf-universal-animation-library>.
-
-## Пистолет
-
-Модель **Service Pistol** — Poly Haven, лицензия CC0 (<https://polyhaven.com/a/service-pistol>). Модель
-пересобрана под игру (`tools/make_pistol.py`): узлы затвора, курка и спускового крючка разделены, текстуры
-вшиты в файл.
+из <https://github.com/J-Ponzo/gltf-universal-animation-library>. Манекен — временная фигура героя: настоящие люди
+появятся в следующих версиях.
 
 ## Шрифты
 
@@ -71,8 +58,7 @@ Inter (Rasmus Andersson) и Oswald (The Oswald Project Authors) — SIL Open Fon
 
 ## Звуки
 
-Звуки синтезированы программой `tools/gen_sounds.py` из первой части игры (корень репозитория); выстрел
-и щелчок пустого магазина — тем же способом, `tools/make_gun_sounds.py`.
+Звуки синтезированы программой `tools/gen_sounds.py` из первой части игры (корень репозитория).
 
 ## Инструменты, которые не входят в игру
 

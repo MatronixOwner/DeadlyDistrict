@@ -1,60 +1,33 @@
 class_name Car
 extends VehicleBody3D
-## Машина: физика с подвеской на четырёх колёсах, двигатель, тормоза, руль, фары.
+## Легковая машина: физика с подвеской на четырёх колёсах, двигатель, тормоза, руль, фары.
 ##
 ## Оси машины (так устроен VehicleBody3D): перёд — +Z, левый борт — +X, верх — +Y.
-##
-## Как устроена управляемость.  Сцепление шин (grip) — это доля веса, которую колесо может передать вбок:
-## 1.3 значит «держит до 1,3 g».  У настоящих машин оно около единицы; если поставить вдвое больше
-## (как было в версии 0.1), машина в повороте цепляется так сильно, что встаёт на два колеса и подпрыгивает.
-## Поэтому сцепление здесь близко к настоящему, а руль на скорости сам поворачивается ровно настолько,
-## насколько шины способны удержать машину.
 
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_CAR := 4
-const LAYER_NPC := 8
 
 const MODELS := "res://assets/models/cars/"
 
-## Виды машин.
-##   accel — разгон с места, м/с²; top_speed — предельная скорость, м/с; grip — сцепление шин [перед, зад];
-##   drive — привод: front, rear или all; stiff — жёсткость подвески; com — высота центра тяжести;
-##   seat — где сидит водитель (влево, вверх, вперёд от начала координат модели);
-##   head и tail — фары и задние фонари (половина расстояния между ними, высота, вынос вперёд);
-##   cabin — верхняя часть кузова для столкновений: [доля длины, сдвиг вперёд в долях длины].
+## Виды машин.  seat — где сидит водитель (влево, вверх, вперёд от середины машины на земле);
+## head и tail — фары и задние фонари (половина расстояния между ними, высота, вынос от середины).
 const KINDS := {
-	"hatch": {"model": "hatch", "name": "Стриж", "mass": 1180.0, "accel": 5.4, "top_speed": 48.0, "grip": [1.3, 1.4], "drive": "front",
-		"seat": Vector3(0.37, 0.14, 0.22), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
-	"bmw": {"model": "bmw", "name": "БМВ", "mass": 1300.0, "accel": 6.8, "top_speed": 62.0, "grip": [1.55, 1.65], "drive": "rear",
-		"length": 4.75, "width": 1.98, "height": 1.45, "wheelbase": 2.69, "track": 1.6, "wheel_r": 0.33,
-		"stiff": 52.0, "com": 0.3, "clearance": 0.14, "cabin": [0.45, -0.05],
-		"seat": Vector3(0.37, 0.15, 0.0), "head": Vector3(0.72, 0.55, 2.1), "tail": Vector3(0.78, 0.85, -2.15)},
-}
-
-## Что есть у любой машины, если в её виде не сказано иначе.
-const DEFAULTS := {
-	"mass": 1350.0, "length": 4.3, "width": 1.78, "height": 1.42,
-	"wheelbase": 2.62, "track": 1.52, "wheel_r": 0.33,
-	"accel": 5.0, "top_speed": 47.0, "brake": 11.0, "steer": 0.6,
-	"grip": [1.3, 1.4], "drive": "front", "stiff": 42.0, "com": 0.34, "clearance": 0.26,
-	"rest": 0.2, "cabin": [0.5, -0.06],
-	"color": Color(0.55, 0.06, 0.07), "model": "", "name": "Машина",
-	"seat": Vector3(0.36, 0.3, -0.15), "head": Vector3(0.6, 0.7, 2.1), "tail": Vector3(0.6, 0.75, -2.1),
+	"hatch": {"model": "hatch", "name": "Стриж", "mass": 1280.0, "wheel_r": 0.32, "force": 4700.0, "top_speed": 50.0,
+		"seat": Vector3(0.37, 0.02, 0.3), "head": Vector3(0.68, 0.67, 1.9), "tail": Vector3(0.76, 0.91, -1.82)},
 }
 
 var driver: Player = null
 var kind := ""
-var spec := DEFAULTS.duplicate(true)
+var spec := {
+	"mass": 1350.0, "length": 4.3, "width": 1.78, "height": 1.42,
+	"wheelbase": 2.62, "track": 1.52, "wheel_r": 0.33,
+	"force": 4300.0, "top_speed": 47.0, "brake": 85.0, "steer": 0.6,
+	"color": Color(0.55, 0.06, 0.07), "model": "", "name": "Машина",
+	"seat": Vector3(0.36, 0.3, -0.15), "head": Vector3(0.6, 0.7, 2.1), "tail": Vector3(0.6, 0.75, -2.1),
+}
 var model: Node3D = null
-var centre := Vector3.ZERO          # середина кузова (в осях машины): модели не обязаны быть отцентрованы
 var _wheel_pos := {}                # имя колеса -> где оно стоит в модели
-var _wheel_mesh := {}               # колесо подвески -> его видимая часть
-var _wheel_lift := {}               # колесо подвески -> на сколько приподнять видимую часть
-var _mount := {}                    # колесо подвески -> высота точки крепления
-var _ticks := 60.0
-var _gravity := 9.8
-var _tc := 1.0                      # «антипробуксовка»: доля тяги, которую сейчас можно дать колёсам
 var _settle := 1.6                  # секунд до «заморозки» машины без водителя
 var wheels: Array[VehicleWheel3D] = []
 var front: Array[VehicleWheel3D] = []
@@ -84,40 +57,31 @@ func setup(p_kind: String = "", p_spec: Dictionary = {}) -> Car:
 
 func _ready() -> void:
 	collision_layer = LAYER_CAR
-	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_CAR | LAYER_NPC
-	_ticks = float(Engine.physics_ticks_per_second)
-	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_CAR
 	mass = spec["mass"]
-	# Сопротивление движению считает сама машина (см. «накат» ниже).  Общее для всех тел «трение о воздух»
-	# из настроек проекта здесь отключено: оно растёт вместе со скоростью и не давало разогнаться выше ста.
-	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	linear_damp = 0.0
-	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	angular_damp = 0.3
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.0, 0.38, 0.05)
+	linear_damp = 0.02
+	angular_damp = 0.25
 	continuous_cd = true
 	_load_model()
 	var length: float = spec["length"]
-	var height: float = spec["height"]
-	var clear: float = spec["clearance"]
-	var cabin: Array = spec["cabin"]
-	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0.0, spec["com"], centre.z + 0.04 * length)
-	_wheels()
 	var width: float = spec["width"]
+	var height: float = spec["height"]
 	# корпус для физики: низ и кабина
-	var body_h := height - clear
 	var low := BoxShape3D.new()
-	low.size = Vector3(width, body_h * 0.5, length)
+	low.size = Vector3(width, height * 0.5, length)
 	var c1 := CollisionShape3D.new()
 	c1.shape = low
-	c1.position = Vector3(0.0, clear + body_h * 0.25, centre.z)
+	c1.position = Vector3(0.0, 0.28 + height * 0.25, 0.0)
 	add_child(c1)
 	var top := BoxShape3D.new()
-	top.size = Vector3(width * 0.84, body_h * 0.46, length * float(cabin[0]))
+	top.size = Vector3(width * 0.84, height * 0.42, length * 0.5)
 	var c2 := CollisionShape3D.new()
 	c2.shape = top
-	c2.position = Vector3(0.0, clear + body_h * 0.5 + body_h * 0.23, centre.z + length * float(cabin[1]))
+	c2.position = Vector3(0.0, 0.28 + height * 0.5 + height * 0.21, -length * 0.06)
 	add_child(c2)
+	_wheels()
 	_visual()
 	_lights()
 	_engine = Sound.player3d(self, "engine", true, -6.0, 90.0)
@@ -132,56 +96,33 @@ func _wheels() -> void:
 	var r: float = spec["wheel_r"]
 	var wb: float = spec["wheelbase"]
 	var tr: float = spec["track"]
-	var rest: float = spec["rest"]
-	var stiff: float = spec["stiff"]
-	var grip: Array = spec["grip"]
-	var drive: String = spec["drive"]
-	var places := {}
 	for zi in 2:
 		for xi in 2:
-			var wn := "Wheel%s%s" % ["F" if zi == 0 else "R", "L" if xi == 0 else "R"]
-			places[wn] = Vector3(tr * 0.5 * (1.0 if xi == 0 else -1.0), r, centre.z + wb * 0.5 * (1.0 if zi == 0 else -1.0))
-			if _wheel_pos.has(wn):
-				places[wn] = _wheel_pos[wn]
-	var zf: float = (places["WheelFL"] as Vector3).z
-	var zr: float = (places["WheelRL"] as Vector3).z
-	spec["wheelbase"] = zf - zr
-	spec["track"] = absf((places["WheelFL"] as Vector3).x - (places["WheelFR"] as Vector3).x)
-	if model != null:
-		spec["width"] = minf(float(spec["width"]), float(spec["track"]) + 0.3)      # кузов без зеркал
-	# доля веса на передней оси — по тому, где центр тяжести между осями
-	var share_f := clampf((center_of_mass.z - zr) / maxf(zf - zr, 0.5), 0.25, 0.75)
-	for wn: String in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
-		var is_front := wn.begins_with("WheelF")
-		var w := VehicleWheel3D.new()
-		w.name = wn
-		var at: Vector3 = places[wn]
-		# Высота точки крепления подвески подобрана так, чтобы машина под своим весом встала на ту высоту,
-		# на которой её нарисовал автор модели.  Формула повторяет расчёт движка: луч колеса начинается на
-		# радиус выше точки крепления, а длина подвески считается от доли пройденного лучом пути.
-		var sag := (share_f if is_front else 1.0 - share_f) * _gravity / (2.0 * stiff)
-		var mount := (rest + r - sag) * (rest + 2.0 * r) / (rest + r) - r
-		w.position = Vector3(at.x, at.y - r + mount, at.z)
-		_mount[w] = w.position.y
-		_wheel_lift[w] = 0.0
-		w.wheel_radius = r
-		w.wheel_rest_length = rest
-		w.suspension_travel = rest * 0.95
-		w.suspension_stiffness = stiff
-		# гашение колебаний: доли от «критического» (при нём машина возвращается на место без качаний)
-		w.damping_compression = 0.38 * sqrt(stiff)
-		w.damping_relaxation = 0.6 * sqrt(stiff)
-		w.suspension_max_force = mass * _gravity * 1.6
-		w.wheel_friction_slip = float(grip[0]) if is_front else float(grip[1])
-		w.wheel_roll_influence = 0.22
-		w.use_as_steering = is_front
-		w.use_as_traction = drive == "all" or (drive == "front") == is_front
-		add_child(w)
-		wheels.append(w)
-		if is_front:
-			front.append(w)
-		else:
-			rear.append(w)
+			var w := VehicleWheel3D.new()
+			var is_front := zi == 0
+			w.name = "Wheel%s%s" % ["F" if is_front else "R", "L" if xi == 0 else "R"]
+			w.position = Vector3(tr * 0.5 * (1.0 if xi == 0 else -1.0), r + 0.24, wb * 0.5 * (1.0 if is_front else -1.0))
+			if _wheel_pos.has(String(w.name)):
+				# подвеска в покое просаживается на десять сантиметров: точка крепления — выше оси колеса модели
+				var wp: Vector3 = _wheel_pos[String(w.name)]
+				w.position = Vector3(wp.x, wp.y + 0.1, wp.z)
+			w.wheel_radius = r
+			w.wheel_rest_length = 0.2
+			w.suspension_travel = 0.22
+			w.suspension_stiffness = 42.0
+			w.damping_compression = 2.4
+			w.damping_relaxation = 3.7
+			w.suspension_max_force = 24000.0
+			w.wheel_friction_slip = 2.4 if is_front else 2.2
+			w.wheel_roll_influence = 0.22
+			w.use_as_steering = is_front
+			w.use_as_traction = is_front
+			add_child(w)
+			wheels.append(w)
+			if is_front:
+				front.append(w)
+			else:
+				rear.append(w)
 
 
 func _load_model() -> void:
@@ -198,18 +139,12 @@ func _load_model() -> void:
 		var w := model.find_child(wn, true, false) as Node3D
 		if w != null:
 			_wheel_pos[wn] = w.position
-			# радиус колеса — по его видимой части
-			var wm := (w if w is MeshInstance3D else w.find_child("*", true, false)) as MeshInstance3D
-			if wm != null and wm.mesh != null and not KINDS.get(kind, {}).has("wheel_r"):
-				var wb := wm.mesh.get_aabb()
-				spec["wheel_r"] = maxf(wb.size.y, wb.size.z) * 0.5
 	var body := model.find_child("Body", true, false) as MeshInstance3D
 	if body != null:
-		var box := body.transform * body.mesh.get_aabb()
+		var box := body.mesh.get_aabb()
 		spec["length"] = box.size.z
-		spec["width"] = box.size.x          # с зеркалами; для столкновений ширина уточняется по колее (см. _wheels)
-		spec["height"] = box.end.y
-		centre = Vector3(0.0, box.get_center().y, box.get_center().z)
+		spec["width"] = minf(box.size.x, 1.95)
+		spec["height"] = box.end.y - 0.28
 	_materials()
 
 
@@ -226,11 +161,9 @@ func _materials() -> void:
 	if ResourceLoader.exists(dir + "body_ao.png"):
 		paint.albedo_texture = load(dir + "body_ao.png")
 	var inner := StandardMaterial3D.new()
-	# без текстуры салон красим тёмным: белые подкрылки и сиденья выглядят неправильно
-	inner.albedo_color = Color(0.32, 0.32, 0.34)
+	inner.albedo_color = Color(0.9, 0.9, 0.9)
 	inner.roughness = 0.6
 	if ResourceLoader.exists(dir + "interior.png"):
-		inner.albedo_color = Color(0.9, 0.9, 0.9)
 		inner.albedo_texture = load(dir + "interior.png")
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -239,10 +172,9 @@ func _materials() -> void:
 	glass.metallic = 0.2
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var tyre := StandardMaterial3D.new()
-	tyre.albedo_color = Color(0.14, 0.14, 0.15)
+	tyre.albedo_color = Color(0.85, 0.85, 0.85)
 	tyre.roughness = 0.55
 	if ResourceLoader.exists(dir + "wheel.png"):
-		tyre.albedo_color = Color(0.85, 0.85, 0.85)
 		tyre.albedo_texture = load(dir + "wheel.png")
 	var by_name := {"body": paint, "interior": inner, "glass": glass, "wheel": tyre}
 	for n in model.find_children("*", "MeshInstance3D", true, false):
@@ -268,7 +200,6 @@ func _visual() -> void:
 			src.get_parent().remove_child(src)
 			w.add_child(src)
 			src.transform = Transform3D(basis, Vector3.ZERO)
-			_wheel_mesh[w] = src
 
 
 func _placeholder() -> void:
@@ -361,7 +292,7 @@ func _lights() -> void:
 			b.size = Vector3(0.36, 0.13, 0.05)
 			q.mesh = b
 			q.material_override = _lamp_mat if is_front else _tail_mat
-			q.position = Vector3(width * 0.34 * side, 0.7, centre.z + (length * 0.5 + 0.005) * (1.0 if is_front else -1.0))
+			q.position = Vector3(width * 0.34 * side, 0.7, (length * 0.5 + 0.005) * (1.0 if is_front else -1.0))
 			q.name = "Lamp"
 			q.visible = model == null            # у модели свои фары и фонари: накладки нужны только запасному кузову
 			add_child(q)
@@ -442,105 +373,46 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("horn"):
 			_horn.play()
 	var speed := absf(forward_speed)
-	var accel: float = spec["accel"]
+	var force: float = spec["force"]
 	var top: float = spec["top_speed"]
-	var grip: Array = spec["grip"]
-	var eng := 0.0                  # ускорение от двигателя, м/с²
-	var brk := 0.0                  # замедление от тормозов, м/с²
+	var eng := 0.0
+	var brk := 0.0
 	if throttle > 0.01:
 		if forward_speed < -0.8:
-			brk = throttle * float(spec["brake"])       # едем назад, жмём «вперёд» — сначала тормозим
+			brk = throttle                              # едем назад, жмём «вперёд» — сначала тормозим
 		else:
-			eng = accel * throttle * clampf(1.0 - speed / top, 0.0, 1.0)
-			eng *= 1.0 + 0.3 * (1.0 - smoothstep(0.0, 12.0, speed))     # с места — бодрее
+			eng = force * throttle * clampf(1.0 - speed / top, 0.0, 1.0)
+			eng *= 1.0 + 0.35 * (1.0 - smoothstep(0.0, 12.0, speed))    # с места — бодрее
 	if brake_in > 0.01:
 		if forward_speed > 0.8:
-			brk = maxf(brk, brake_in * float(spec["brake"]))
+			brk = maxf(brk, brake_in)
 		else:
-			eng = -accel * 0.6 * brake_in * clampf(1.0 - speed / 14.0, 0.0, 1.0)    # задний ход
+			eng = -force * 0.55 * brake_in * clampf(1.0 - speed / 14.0, 0.0, 1.0)   # задний ход
 	if driver == null:
-		brk = 3.0                                       # машина без водителя стоит на передаче
-	elif absf(eng) < 0.01 and brk < 0.01:
-		brk = 0.35 + 0.0007 * speed * speed             # накат: машину понемногу тормозят воздух и двигатель
-	# «антипробуксовка»: если ведущие колёса сорвались в скольжение, тяга убавляется, пока они не зацепятся
-	var slip := 1.0
-	var driven := 0
-	for w in wheels:
-		if w.use_as_traction:
-			driven += 1
-			if w.is_in_contact():
-				slip = minf(slip, w.get_skidinfo())
-	_tc = move_toward(_tc, clampf(slip * 1.25, 0.3, 1.0), (3.0 if slip < _tc else 1.5) * delta)
-	engine_force = eng * _tc * mass / float(maxi(driven, 1))
-	# тормоза: сила на колесо задаётся как толчок за один шаг физики; на передние колёса — 60 %
-	var brake_all := brk * mass / _ticks
-	for w in front:
-		w.brake = brake_all * 0.3
+		brk = 0.35                                      # машина без водителя стоит на передаче
+	engine_force = eng
+	brake = brk * float(spec["brake"])
 	for w in rear:
-		w.brake = (float(spec["brake"]) * 1.5 * mass / _ticks * 0.5) if hand else brake_all * 0.2
-		w.wheel_friction_slip = float(grip[1]) * (0.42 if hand else 1.0)    # ручник: задние колёса скользят
-	# Руль.  На скорости колёса поворачиваются не до упора, а настолько, насколько шины способны удержать
-	# машину (и чуть больше — чтобы её можно было «пересилить» и пустить в занос).
-	var hold := 1.12 * float(grip[0]) * _gravity
-	var limit := minf(float(spec["steer"]), atan(float(spec["wheelbase"]) * hold / maxf(speed * speed, 1.0)))
-	var rate := maxf(limit * 5.0, 0.5)
-	_steer = move_toward(_steer, steer_in * limit, rate * (1.0 if absf(steer_in) > 0.01 else 1.4) * delta)
-	_steer = clampf(_steer, -limit, limit)
+		w.brake = (float(spec["brake"]) * 1.6) if hand else 0.0
+		w.wheel_friction_slip = 1.15 if hand else 2.2   # ручник: задние колёса скользят
+	var limit := lerpf(float(spec["steer"]), 0.085, smoothstep(2.0, 40.0, speed))
+	_steer = move_toward(_steer, steer_in * limit, (2.6 if absf(steer_in) > 0.01 else 3.6) * delta)
 	steering = _steer
-	_wheel_lifts()
 	_sounds(throttle, hand)
-	var braking := (brk > 0.6 and driver != null) or hand
+	var braking := brk > 0.05 or hand
 	if braking != _braking:
 		_braking = braking
 		_update_tail()
-
-
-func _wheel_lifts() -> void:
-	## Движок ставит колесо чуть ниже, чем оно должно стоять (длину подвески он считает от доли пути луча,
-	## а луч начинается выше точки крепления), и шина на глаз уходит в асфальт на три-четыре сантиметра.
-	## Здесь считается, на сколько видимую часть колеса нужно приподнять.
-	var r: float = spec["wheel_r"]
-	var rest: float = spec["rest"]
-	var xf := global_transform
-	for w in wheels:
-		var lift := 0.0
-		if w.is_in_contact():
-			var hard := xf * Vector3(w.position.x, _mount[w], w.position.z)
-			var depth := (hard - w.get_contact_point()).dot(xf.basis.y)        # от точки крепления до дороги
-			lift = clampf(r * (rest + r - depth) / (rest + 2.0 * r), 0.0, 0.12)
-		_wheel_lift[w] = lerpf(_wheel_lift[w], lift, 0.35)
-
-
-func _process(_delta: float) -> void:
-	if freeze and _wheel_mesh.is_empty():
-		return
-	var up := get_global_transform_interpolated().basis.y
-	for w: VehicleWheel3D in _wheel_mesh:
-		# колесо вращается вокруг своей оси, поэтому «вверх» для его видимой части каждый кадр своё
-		(_wheel_mesh[w] as Node3D).position = w.get_global_transform_interpolated().basis.inverse() * (up * float(_wheel_lift[w]))
 
 
 func speed_kmh() -> float:
 	return absf(forward_speed) * 3.6
 
 
-func half_size() -> Vector3:
-	return Vector3(float(spec["width"]) * 0.5, float(spec["height"]) * 0.5, float(spec["length"]) * 0.5)
-
-
-func distance_to(pos: Vector3) -> float:
-	## Расстояние от точки до кузова (а не до середины машины: фургон длиннее легковой).
-	var q := global_transform.affine_inverse() * pos - Vector3(0.0, float(spec["height"]) * 0.5, centre.z)
-	var h := half_size()
-	var d := Vector3(maxf(absf(q.x) - h.x, 0.0), maxf(absf(q.y) - h.y, 0.0), maxf(absf(q.z) - h.z, 0.0))
-	return d.length()
-
-
 func door_point(left: bool = true) -> Vector3:
 	## Где встаёт человек у двери (левая — водительская).
 	var side := 1.0 if left else -1.0
-	var seat: Vector3 = spec["seat"]
-	return global_transform * Vector3((float(spec["width"]) * 0.5 + 0.65) * side, 0.25, seat.z - 0.15)
+	return global_transform * Vector3((float(spec["width"]) * 0.5 + 0.65) * side, 0.25, 0.1)
 
 
 func seat_transform() -> Transform3D:

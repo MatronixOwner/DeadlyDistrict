@@ -28,7 +28,6 @@ var plan: CityPlan
 var rng := RandomNumberGenerator.new()
 var root: Node3D
 var buildings: Array[Dictionary] = []    # {rect, base, top, style, face}
-var _ramps := PackedVector3Array()       # скаты бордюров (только для физики)
 var stats := {}
 
 
@@ -56,13 +55,7 @@ func build(p_plan: CityPlan, parent: Node) -> Node3D:
 	var gb := StaticBody3D.new()
 	gb.name = "GroundBody"
 	var gs := ConcavePolygonShape3D.new()
-	# Для физики бордюр — не отвесная ступенька, а короткий скат (см. _kerb_ramp): колесо въезжает на него
-	# плавно, как настоящее круглое колесо, а не «прыгает» на пятнадцать сантиметров за один шаг.
-	var keys := g.order.filter(func(k: String) -> bool: return k != "curb")
-	var solid := g.faces(keys)
-	solid.append_array(_ramps)
-	gs.set_faces(solid)
-	gs.backface_collision = true
+	gs.set_faces(g.faces())
 	var gc := CollisionShape3D.new()
 	gc.shape = gs
 	gb.add_child(gc)
@@ -114,40 +107,10 @@ func _roads(mk: MeshKit) -> void:
 # ----------------------------------------------------------------------
 # кварталы: бордюр, тротуар, участок
 # ----------------------------------------------------------------------
-const KERB_RAMP := 0.32             # ширина ската бордюра для физики, м
-
-
-func _kerb_ramp(poly: PackedVector2Array) -> void:
-	## Скат вдоль бордюра: от дороги (в KERB_RAMP метрах от бордюра) до верха бордюра.
-	## Контур обходится так, что дорога — справа по ходу.
-	var n := poly.size()
-	if n < 3:
-		return
-	var low := PackedVector3Array()
-	var high := PackedVector3Array()
-	for i in n:
-		var p := poly[i]
-		var d0 := (p - poly[(i + n - 1) % n]).normalized()
-		var d1 := (poly[(i + 1) % n] - p).normalized()
-		var n0 := Vector2(d0.y, -d0.x)
-		var n1 := Vector2(d1.y, -d1.x)
-		var m := n0 + n1
-		if m.length() < 1e-3:
-			m = n1
-		m = m.normalized()
-		var q := p + m * (KERB_RAMP / maxf(m.dot(n1), 0.5))        # на углах скат не рвётся: точки сдвинуты по биссектрисе
-		high.append(Vector3(p.x, plan.height(p) + CURB, p.y))
-		low.append(Vector3(q.x, plan.height(q) - 0.012, q.y))
-	for i in n:
-		var j := (i + 1) % n
-		_ramps.append_array([low[i], high[i], high[j], low[i], high[j], low[j]])
-
-
 func _blocks(mk: MeshKit) -> void:
 	for f in plan.faces:
 		var poly := f.poly
 		var n := poly.size()
-		_kerb_ramp(poly)
 		for i in n:
 			var p := poly[i]
 			var q := poly[(i + 1) % n]
@@ -230,7 +193,6 @@ func _fill(mk: MeshKit, key: String, poly: PackedVector2Array, lift: float, grid
 func _outside(mk: MeshKit) -> void:
 	if plan.outer == null:
 		return
-	_kerb_ramp(plan.outer.poly)                 # обход по часовой: дорога (район) — справа по ходу
 	var o := plan.outer.poly.duplicate()
 	o.reverse()                                 # теперь против часовой: район — слева по ходу
 	var n := o.size()

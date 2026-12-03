@@ -38,14 +38,6 @@ static func player3d(parent: Node3D, name: String, loop: bool, volume_db: float 
 	return p
 
 
-static func one_shot(parent: Node3D, name: String, volume_db: float = 0.0, max_distance: float = 80.0, pitch: float = 1.0) -> void:
-	## Разовый звук: проиграть и освободить плеер.
-	var p := player3d(parent, name, false, volume_db, max_distance)
-	p.pitch_scale = pitch
-	p.finished.connect(p.queue_free)
-	p.play()
-
-
 static func player(parent: Node, name: String, loop: bool, volume_db: float = 0.0) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream(name, loop)

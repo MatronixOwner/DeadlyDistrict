@@ -31,21 +31,6 @@ def main():
         if t != s:
             open(p, 'w', encoding='utf-8').write(t)
             changed += 1
-    # Скелеты: набор анимаций и люди приводятся к общему «человеческому» профилю (см. tools/make_bonemaps.gd).
-    scenes = [(os.path.join(ROOT, 'assets', 'models', 'human', 'ual.gltf.import'), 'bonemap_ual', False)]
-    for p in sorted(glob.glob(os.path.join(ROOT, 'assets', 'models', 'people', '*', '*.gltf.import'))):
-        scenes.append((p, 'bonemap_mh', False))
-    for p, bonemap, silhouette in scenes:
-        if not os.path.exists(p):
-            continue
-        s = open(p, encoding='utf-8').read()
-        sub = ('_subresources={\n"nodes": {\n"PATH:Rig/Skeleton3D": {\n'
-               '"retarget/bone_map": Resource("res://assets/models/human/%s.tres")%s\n}\n}\n}' % (
-                   bonemap, ',\n"retarget/rest_fixer/fix_silhouette/enable": true' if silhouette else ''))
-        t = re.sub(r'_subresources=\{.*?\n(?=gltf/)', sub + '\n', s, flags=re.S)
-        if t != s:
-            open(p, 'w', encoding='utf-8').write(t)
-            changed += 1
     print('исправлено файлов импорта:', changed)
 
 

@@ -115,7 +115,7 @@ func _play() -> void:
 	if from_menu:
 		world.sky.set_hour(9.0)
 		world.sky.running = true
-		hud.show_hint("WASD — идти, мышь — смотреть, ЛКМ — стрелять, ПКМ — прицел, F — сесть в машину, T — время", 9.0)
+		hud.show_hint("WASD — идти, Shift — бежать, пробел — прыжок, F — сесть в машину, T — промотать время", 9.0)
 	if not _scripted:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		if not _ambience.playing:
@@ -148,14 +148,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif state == State.PLAY:
 		if ev.is_action_pressed("interact"):
 			interact()
-		elif ev.is_action_pressed("shoot"):
-			world.player.shoot(world.rig.cam)
-		elif ev.is_action_pressed("aim"):
-			world.player.set_aim(not world.player.aiming)
-		elif ev.is_action_released("aim"):
-			world.player.set_aim(false)
-		elif ev.is_action_pressed("reload"):
-			world.player.reload()
 		elif ev.is_action_pressed("time_forward"):
 			world.sky.set_hour(fposmod(world.sky.hour + 1.0, 24.0))
 
@@ -168,7 +160,7 @@ func interact() -> void:
 		elif not world.leave_car():
 			hud.show_hint("Здесь не выйти: мешает препятствие", 2.0)
 	else:
-		var car := world.nearest_car(world.player.global_position + Vector3(0.0, 0.9, 0.0), 1.9)
+		var car := world.nearest_car(world.player.global_position, 3.4)
 		if car != null and car.speed_kmh() < 10.0:
 			world.enter_car(car)
 			hud.show_hint("W / S — газ и тормоз, A / D — руль, пробел — ручник, H — фары, F — выйти", 6.0)
@@ -186,11 +178,8 @@ func _process(delta: float) -> void:
 		var car := world.player.in_car as Car
 		hud.set_speed(car.speed_kmh() if car != null else 0.0, car != null)
 		hud.set_place(world.place_name(world.player.global_position))
-		hud.set_gun(world.player.has_gun and car == null)
-		hud.set_ammo(world.player.visual.gun.ammo, world.player.visual.gun.reserve)
-		world.rig.aim = world.player.aiming and car == null
 		if car == null and hud._hint_t <= 0.0:
-			var near := world.nearest_car(world.player.global_position + Vector3(0.0, 0.9, 0.0), 1.9)
+			var near := world.nearest_car(world.player.global_position, 3.4)
 			hud.hint.text = "F — сесть за руль" if near != null else ""
 
 
@@ -226,16 +215,6 @@ func _shots() -> void:
 			menus.show_screen(p[2])
 		elif p[2] == "play":
 			world.rig.cam.make_current()
-			world.rig.aim = false
-			hud.visible = true
-			hud.set_clock(world.sky.clock())
-			hud.set_place(world.place_name(world.player.global_position))
-		elif p[2] == "aim":
-			# прицеливание: камера за плечом, пистолет поднят
-			world.rig.cam.make_current()
-			world.rig.aim = true
-			world.rig.pitch = -0.12
-			world.player.set_aim(true)
 			hud.visible = true
 			hud.set_clock(world.sky.clock())
 			hud.set_place(world.place_name(world.player.global_position))
@@ -245,22 +224,6 @@ func _shots() -> void:
 			var off := _vec(p[3]) if p.size() > 3 else Vector3(3.4, 1.5, 4.8)
 			free_cam.make_current()
 			free_cam.look_at_from_position(car.global_transform * off, car.global_position + Vector3(0.0, 0.7, 0.0))
-		elif p[2] == "driver":
-			# водитель в машине данного вида сбоку: проверка посадки (driver:bmw, driver:hatch)
-			var kind: String = p[3] if p.size() > 3 else "hatch"
-			var old := world.cars[0]
-			var xf := old.global_transform
-			world.cars.erase(old)
-			old.queue_free()
-			for _i in 5:
-				await get_tree().process_frame
-			var dcar := world.add_car(xf, {"color": world.CAR_COLORS[0]}, kind)
-			for _i in 40:
-				await get_tree().physics_frame
-			world.enter_car(dcar)
-			free_cam.make_current()
-			var seat: Vector3 = dcar.spec["seat"]
-			free_cam.look_at_from_position(dcar.global_transform * Vector3(4.6, 1.0, seat.z), dcar.global_transform * Vector3(0.0, 0.8, seat.z))
 		elif p[2] == "drive":
 			if world.player.in_car == null:
 				world.enter_car(world.cars[0])
@@ -314,108 +277,8 @@ func _steer_along(car: Car, path: PackedVector3Array) -> void:
 		Input.action_press("steer_right", clampf(-side * 3.0, 0.0, 1.0))
 
 
-func _drive_route(car: Car, path: PackedVector3Array, cruise: float, max_frames: int) -> Dictionary:
-	## Проехать по пути (как это сделал бы игрок: газ, тормоз, руль) и записать, как вела себя машина:
-	## отрывалась ли от дороги, теряли ли колёса опору, во что врезалась.
-	var res := {"dist": 0.0, "max_gap": 0.0, "min_gap": 0.0, "air": 0, "all_air": 0, "hits": 0, "max_roll": 0.0, "max_kmh": 0.0, "max_vy": 0.0, "done": false, "frames": 0}
-	var hits := [0]
-	var on_hit := func(b: Node):
-		hits[0] += 1
-		if args.has("verbose"):
-			print("  столкновение: ", b.name, " (", b.get_class(), ") в точке ", car.global_position.snapped(Vector3.ONE * 0.1), ", скорость ", snappedf(car.speed_kmh(), 1.0), " км/ч")
-	car.body_entered.connect(on_hit)
-	var next := 0
-	var prev := car.global_position
-	var base_gap := car.global_position.y - world.ground(car.global_position.x, car.global_position.z)
-	for f in max_frames:
-		var pos := car.global_position
-		var fwd := car.global_transform.basis.z
-		# ближайшая точка пути, которая ещё впереди
-		while next < path.size() - 1 and (path[next] - pos).dot(fwd) < 2.0 and path[next].distance_to(pos) < 25.0:
-			next += 1
-		if next >= path.size() - 1:
-			res["done"] = true
-			break
-		# смотрим вперёд тем дальше, чем быстрее едем
-		var look := next
-		var reach := 7.0 + absf(car.forward_speed) * 0.55
-		while look < path.size() - 1 and path[look].distance_to(pos) < reach:
-			look += 1
-		var to := (path[look] - pos)
-		to.y = 0.0
-		var side := to.normalized().dot(car.global_transform.basis.x)          # влево — положительное
-		# насколько круто путь поворачивает впереди: по нему выбирается скорость
-		var far := mini(look + 6, path.size() - 1)
-		var bend := absf((path[far] - path[look]).normalized().dot(car.global_transform.basis.x))
-		var want := lerpf(cruise, 7.5, clampf(maxf(absf(side), bend) * 2.2, 0.0, 1.0))
-		Input.action_release("steer_left")
-		Input.action_release("steer_right")
-		Input.action_release("accelerate")
-		Input.action_release("brake")
-		if side > 0.01:
-			Input.action_press("steer_left", clampf(side * 4.0, 0.0, 1.0))
-		elif side < -0.01:
-			Input.action_press("steer_right", clampf(-side * 4.0, 0.0, 1.0))
-		if car.forward_speed < want - 0.5:
-			Input.action_press("accelerate", 1.0)
-		elif car.forward_speed > want + 1.5:
-			Input.action_press("brake", clampf((car.forward_speed - want) * 0.25, 0.2, 1.0))
-		await get_tree().physics_frame
-		res["frames"] = f + 1
-		res["dist"] += car.global_position.distance_to(prev)
-		prev = car.global_position
-		var gap := car.global_position.y - world.ground(car.global_position.x, car.global_position.z) - base_gap
-		res["max_gap"] = maxf(res["max_gap"], gap)
-		res["min_gap"] = minf(res["min_gap"], gap)
-		res["max_kmh"] = maxf(res["max_kmh"], car.speed_kmh())
-		res["max_roll"] = maxf(res["max_roll"], absf(rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0)))))
-		var n := 0
-		for w in car.wheels:
-			if not w.is_in_contact():
-				n += 1
-		if n > 0:
-			res["air"] += 1
-			if args.has("verbose"):
-				print("  кадр %d: колёс без опоры %d, точка %s, %.0f км/ч, над дорогой %+.3f, крен %.1f°, руль %.2f, точка пути %d" % [f, n,
-					str(car.global_position.snapped(Vector3.ONE * 0.1)), car.speed_kmh(), gap, rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0))), car.steering, next])
-		if n == 4:
-			res["all_air"] += 1
-		if args.has("verbose") and f % 60 == 0:
-			print("  t=%2d с: путь %.0f м, %.0f км/ч, над дорогой %+.3f м, крен %.1f°, точка пути %d из %d" % [f / 60, res["dist"], car.speed_kmh(), gap,
-				rad_to_deg(asin(clampf(car.global_transform.basis.x.y, -1.0, 1.0))), next, path.size()])
-	for a: String in ["steer_left", "steer_right", "accelerate", "brake"]:
-		Input.action_release(a)
-	car.body_entered.disconnect(on_hit)
-	res["hits"] = hits[0]
-	return res
-
-
-func _aim_at(head: Vector3) -> void:
-	## Навести камеру на точку и дождаться, пока она действительно смотрит туда
-	## (камера догоняет героя с плаванием, поэтому одной установки мало).
-	var rig := world.rig
-	for _i in 40:
-		var d := (head - rig.cam.global_position).normalized()
-		if rad_to_deg(d.angle_to(-rig.cam.global_transform.basis.z)) < 0.8:
-			return
-		rig.yaw = atan2(-d.x, -d.z)
-		rig.pitch = asin(clampf(d.y, -0.99, 0.99))
-		for _f in 2:
-			await get_tree().physics_frame
-
-
 func _selftest() -> void:
 	## Проверка без окна: герой идёт по тротуару, садится в машину, машина едет и тормозит.
-	if args.has("drive"):
-		_play()
-		world.sky.running = false
-		for _i in 30:
-			await get_tree().physics_frame
-		world.enter_car(world.cars[0])
-		var r := await _drive_route(world.cars[0], world.test_route, float(args.get("cruise", "16")), 60 * 150)
-		print("проезд по городу: ", r)
-		get_tree().quit()
-		return
 	var fails: Array[String] = []
 	_play()
 	world.sky.running = false
@@ -486,116 +349,6 @@ func _selftest() -> void:
 	interact()
 	if pl.in_car != null:
 		fails.append("герой не вышел из машины")
-	# все виды машин: разгон по прямой на пустыре за районом
-	for kind in ["hatch", "bmw"]:
-		var origin := Vector3(60.0, 0.0, 480.0)
-		origin.y = world.ground(origin.x, origin.z)
-		var c := world.add_car(Transform3D(Basis.IDENTITY, origin), {"color": Color(0.75, 0.75, 0.78)}, kind)
-		c.driver = pl                     # без водителя машина «паркуется» и не едет
-		pl.in_car = c
-		pl.set_hidden(true)
-		for _i in 30:                      # осесть на подвеске
-			await get_tree().physics_frame
-		var k0 := c.global_position
-		var roll := 0.0
-		var air := 0
-		Input.action_press("accelerate")
-		for _i in 240:
-			await get_tree().physics_frame
-			roll = maxf(roll, absf(rad_to_deg(asin(clampf(c.global_transform.basis.x.y, -1.0, 1.0)))))
-			var n := 0
-			for w in c.wheels:
-				if not w.is_in_contact():
-					n += 1
-			if n == 4:
-				air += 1
-		Input.action_release("accelerate")
-		var d := c.global_position.distance_to(k0)
-		print("  машина %s: %.1f м за 4 с, крен %.1f°, в воздухе %d кадров" % [kind, d, roll, air])
-		if d < 25.0:
-			fails.append("%s проехала %.1f м за 4 с" % [kind, d])
-		if roll > 12.0:
-			fails.append("%s кренилась на %.1f°" % [kind, roll])
-		if air > 5:
-			fails.append("%s %d кадров висела в воздухе всеми колёсами" % [kind, air])
-		c.driver = null
-		pl.in_car = null
-		pl.set_hidden(false)
-		world.cars.erase(c)
-		c.queue_free()
-		for _i in 10:
-			await get_tree().physics_frame
-	# прохожие: ходят и реагируют на выстрелы
-	world.spawn_people()
-	for _i in 90:
-		await get_tree().physics_frame
-	if world.npcs.size() != world.NPC_KINDS.size():
-		fails.append("прохожих %d вместо %d" % [world.npcs.size(), world.NPC_KINDS.size()])
-	if not world.npcs.is_empty():
-		var npc: Npc = world.npcs[0]
-		if args.has("verbose"):
-			for n in world.npcs:
-				print("  прохожий %s в %s, кольцо от %s" % [n.visual.who, n.global_position.snapped(Vector3.ONE * 0.1), n.route[0].snapped(Vector3.ONE * 0.1)])
-		var np0 := npc.global_position
-		for _i in 150:
-			await get_tree().physics_frame
-			if npc.dead:
-				break
-		if not npc.dead and npc.global_position.distance_to(np0) < 2.0:
-			fails.append("прохожий не ходит: %.1f м за 2,5 с" % npc.global_position.distance_to(np0))
-		# выстрел: герой целится из камеры, два попадания убивают.  Прохожего на время проверки останавливаем
-		# и переносим на пустырь за районом: у него на маршруте бордюры и углы кварталов, из-за них прицел
-		# цепляет край тротуара.  Там ровное пустое место, стреляем с четырёх сторон.
-		pl.set_aim(true)
-		var npc_speed: float = npc.speed
-		npc.speed = 0.0
-		var spot := Vector3(60.0, 0.0, 470.0)
-		spot.y = world.ground(spot.x, spot.z)
-		npc.global_position = spot
-		var ok_hit := false
-		for attempt in 4:
-			var off: Vector3 = [Vector3(0.0, 0.0, 2.6), Vector3(2.2, 0.0, 1.4), Vector3(-2.2, 0.0, 1.4), Vector3(0.0, 0.0, -2.6)][attempt]
-			pl.teleport(npc.global_position + off + Vector3(0.0, 0.1, 0.0))
-			for _i in 45:
-				await get_tree().physics_frame
-			await _aim_at(npc.global_position + Vector3(0.0, 1.25, 0.0))
-			var cam := world.rig.cam
-			var ray := PhysicsRayQueryParameters3D.create(cam.global_position,
-				npc.global_position + Vector3(0.0, 1.3, 0.0), 1 | 4 | 8, [pl.get_rid()])
-			var pre: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(ray)
-			if pre.is_empty() or pre.collider == npc:
-				ok_hit = true
-				break
-		if not ok_hit:
-			fails.append("между героем и прохожим что-то мешает")
-		var ammo0: int = pl.visual.gun.ammo
-		if not pl.shoot(world.rig.cam):
-			fails.append("выстрел не состоялся")
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		if pl.visual.gun.ammo != ammo0 - 1:
-			fails.append("патроны не потрачены: %d -> %d" % [ammo0, pl.visual.gun.ammo])
-		if npc.dead:
-			fails.append("прохожий умер с одного попадания (здоровья меньше 2)")
-		elif npc.hp >= 2:
-			fails.append("попадание не засчитано")
-		for _i in 45:                      # отшатнулся, осел — прицел заново
-			await get_tree().physics_frame
-		await _aim_at(npc.global_position + Vector3(0.0, 1.15, 0.0))
-		pl.shoot(world.rig.cam)
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		if not npc.dead:
-			fails.append("прохожий не умер после двух попаданий")
-		# перезарядка
-		pl.visual.gun.ammo = 0
-		pl.reload()
-		for _i in 110:
-			await get_tree().physics_frame
-		if pl.visual.gun.ammo != 12:
-			fails.append("после перезарядки %d патронов" % pl.visual.gun.ammo)
-		npc.speed = npc_speed
-		pl.set_aim(false)
 	# настройки: каждый набор и каждое значение каждой настройки применяются без ошибок,
 	# а меню настроек показывает то, что записано
 	var keep := Settings.data.duplicate()
