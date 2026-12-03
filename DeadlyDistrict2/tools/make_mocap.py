@@ -204,16 +204,35 @@ def retarget(rig, bvh, out_name, spec):
     scale = rig_rest_h / rest_z
     print('  масштаб %.4f (мокап %.1f ед, манекен %.2f м)' % (scale, rest_z, rig_rest_h))
 
-    # доворот, чтобы движение шло вдоль -Y (куда смотрит манекен)
-    mv = head['Hips'][-1] - head['Hips'][0]
-    yaw = math.atan2(mv.x, -mv.y)
-    ryaw = Quaternion((0.0, 0.0, 1.0), -yaw)
-    print('  доворот %.1f°' % math.degrees(yaw))
-
+    # доворот, чтобы движение шло вдоль -Y (куда смотрит манекен).
+    # In Place-клипы (Mixamo): бёдра стоят, mv — шум и даёт ложный поворот на 90°;
+    # тогда направление берём по маховой ноге — стопа в воздухе летит вперёд.
     if spec.get('full'):
         a, b = 1, n - 1    # сэмпл индексируется до n-1; у Mixamo последний кадр == первому
     else:
         a, b = (cut_air(head, n) if spec.get('air') else cut_loop(rot, head, tail, n, spec['seconds'], lo=spec.get('period_lo', 0.30)))
+    mv = head['Hips'][b] - head['Hips'][a]
+    mv.z = 0.0
+    if mv.length < scale * 0.5:
+        best = Vector((0.0, 0.0, 0.0))
+        for foot in ('LeftFoot', 'RightFoot'):
+            zlist = [head[foot][i].z for i in range(a, b + 1)]
+            if max(zlist) - min(zlist) < 1e-6:
+                continue
+            th = min(zlist) + 0.5 * (max(zlist) - min(zlist))
+            air = [i for i in range(a, b + 1) if head[foot][i].z > th]
+            if len(air) > 2:
+                d = head[foot][air[-1]] - head[foot][air[0]]
+                d.z = 0.0
+                if d.length > best.length:
+                    best = d
+        if best.length > 1e-6:
+            mv = best
+            print('  In Place: направление по маховой ноге')
+    yaw = math.atan2(mv.x, -mv.y)
+    ryaw = Quaternion((0.0, 0.0, 1.0), -yaw)
+    print('  доворот %.1f°' % math.degrees(yaw))
+
     idx = list(range(a, b + 1, spec.get('key_every', KEY_EVERY)))
     if idx[-1] != b:
         idx.append(b)
