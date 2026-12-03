@@ -7,6 +7,10 @@
 Нужен Godot 4.7.2 (переменная GODOT или ~/.cache/dd2/godot/godot) и шаблоны экспорта в стандартной папке
 (~/.local/share/godot/export_templates/4.7.2.stable).  В «песочнице» всё это ставит tools/sandbox/setup.sh.
 Архив — release/DeadlyDistrict2-win64.zip.
+
+В архив не попадают: console-обёртка (она нужна CI-тестам и вызывает эвристику антивирусов)
+и .bat-стартеры (то же).  Exe собирается с метаданными (иконка, версия, описание) и отдельным .pck —
+это стандартный вид Godot-сборки, к которому антивирусы относятся спокойнее.
 """
 import os
 import shutil
@@ -20,23 +24,15 @@ OUT = os.path.join(ROOT, 'build', 'win')
 ZIP = os.path.join(ROOT, 'release', 'DeadlyDistrict2-win64.zip')
 NAME = 'DeadlyDistrict2'
 
-SAFE_BAT = ('@echo off\r\n'
-            'rem Zapusk na starom OpenGL: esli obychnyj zapusk ne otkryvaetsya ili kartinka mercaet.\r\n'
-            'cd /d "%~dp0"\r\n'
-            'start "" "DeadlyDistrict2.exe" --rendering-method gl_compatibility\r\n')
-LOG_BAT = ('@echo off\r\n'
-           'rem Zapusk s oknom zhurnala: tekst iz etogo okna pomogaet najti oshibku.\r\n'
-           'cd /d "%~dp0"\r\n'
-           '"DeadlyDistrict2.console.exe"\r\n'
-           'pause\r\n')
 README = '''Deadly District 2 — ранняя версия {version}
 
 Запуск: DeadlyDistrict2.exe (рядом должен лежать DeadlyDistrict2.pck).
 
 Если игра не открывается, сразу закрывается или картинка мерцает:
-  1. «Безопасный запуск.bat» — тот же запуск на старом OpenGL (подходит почти любой видеокарте).
-  2. «Запуск с журналом.bat» — игра с окном журнала; текст из него помогает найти ошибку.
-  3. Журнал прошлого запуска: %APPDATA%\\DeadlyDistrict2\\logs\\godot.log
+  1. Сделай ярлык на DeadlyDistrict2.exe, открой его свойства и допиши в поле «Объект»
+     после пути:  --rendering-method gl_compatibility   (запуск на старом OpenGL,
+     подходит почти любой видеокарте).
+  2. Журнал прошлого запуска: %APPDATA%\\DeadlyDistrict2\\logs\\godot.log
 
 Управление: WASD — идти, Shift — бежать, Alt — шагом, пробел — прыжок, мышь — камера,
 F — сесть в машину и выйти, в машине W/S — газ и тормоз, A/D — руль, пробел — ручник, H — фары,
@@ -47,6 +43,10 @@ T — промотать время на час, Esc — пауза и наст�
 
 Игра сделана на Godot 4.7.2 (godotengine.org, лицензия MIT).  Чьи модели, текстуры и анимации использованы
 и на каких условиях — в файле «Авторы и лицензии.txt».
+
+Примечание про антивирус: сборка не имеет цифровой подписи (сертификат платный), поэтому некоторые
+антивирусы ошибочно подозревают её.  Файл можно проверить на virustotal.com или сверить SHA-256
+с суммой, которую выдал автор.
 '''
 
 
@@ -60,7 +60,7 @@ def main():
     subprocess.run([GODOT, '--headless', '--path', ROOT, '--import'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     r = subprocess.run([GODOT, '--headless', '--path', ROOT, '--export-release', 'Windows Desktop',
                         os.path.join(OUT, NAME + '.exe')], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    files = [NAME + '.exe', NAME + '.console.exe', NAME + '.pck']
+    files = [NAME + '.exe', NAME + '.pck']
     missing = [f for f in files if not os.path.exists(os.path.join(OUT, f))]
     if missing:
         print(r.stdout[-3000:])
@@ -69,8 +69,6 @@ def main():
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in files:
             z.write(os.path.join(OUT, f), NAME + '/' + f)
-        z.writestr(NAME + '/Безопасный запуск.bat', SAFE_BAT)
-        z.writestr(NAME + '/Запуск с журналом.bat', LOG_BAT)
         z.writestr(NAME + '/Прочти меня.txt', README.format(version=version).replace('\n', '\r\n').encode('utf-8-sig'))
         credits = open(os.path.join(ROOT, 'CREDITS.md'), encoding='utf-8').read()
         z.writestr(NAME + '/Авторы и лицензии.txt', credits.replace('\n', '\r\n').encode('utf-8-sig'))
