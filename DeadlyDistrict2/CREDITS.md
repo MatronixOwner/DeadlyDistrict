@@ -46,10 +46,18 @@ Stunt Rally (<https://github.com/stuntrally/blendfiles>, `cars/HI`), где её
 
 ## Человек и анимации
 
-Манекен и 46 анимаций (ходьба, бег, прыжок, посадка за руль и другие) — **Universal Animation Library**,
-автор **Quaternius**, лицензия CC0 (<https://quaternius.com/packs/universalanimationlibrary.html>); файлы взяты
+Манекен и 46 анимаций — **Universal Animation Library**, автор **Quaternius**, лицензия CC0
+(<https://quaternius.com/packs/universalanimationlibrary.html>); файлы взяты
 из <https://github.com/J-Ponzo/gltf-universal-animation-library>. Манекен — временная фигура героя: настоящие люди
 появятся в следующих версиях.
+
+Клипы передвижения (ходьба, бег трусцой, спринт, прыжок) — **настоящая мокап-захватка** из базы движений
+**Carnegie Mellon University** (CMU Graphics Lab Motion Capture Database, <http://mocap.cs.cmu.edu/>),
+лицензия: свободное использование для любых целей, перепродажа данных запрещена; при публикации базу необходимо
+указывать. Использованы записи: 35_01 «Walk Forward with Relaxed Arms», 02_03 «Jog Forward with Quick Strides»,
+16_56 «Running strides», 49_04 «Run into a Broad Leap». Клипы перенесены на манекен скриптом
+`tools/make_mocap.py` (Blender, ретаргет); каталог BVH — зеркало <https://github.com/jvcleave/CMUMotionCatalog>.
+Манекен — временная фигура героя: настоящие люди появятся в следующих версиях.
 
 ## Шрифты
 

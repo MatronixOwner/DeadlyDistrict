@@ -50,8 +50,8 @@ func locomotion(speed: float, on_floor: bool) -> void:
 	elif speed < 0.25:
 		play("Idle", 0.25)
 	elif speed < 2.7:
-		play("Walk", 0.2, clampf(speed / 1.45, 0.6, 1.7))
+		play("Walk", 0.2, clampf(speed / 1.18, 0.6, 1.7))
 	elif speed < 5.4:
-		play("Jog_Fwd", 0.2, clampf(speed / 3.6, 0.8, 1.5))
+		play("Jog_Fwd", 0.2, clampf(speed / 2.62, 0.8, 2.1))
 	else:
-		play("Sprint", 0.2, clampf(speed / 6.4, 0.85, 1.3))
+		play("Sprint", 0.2, clampf(speed / 3.01, 0.85, 2.5))
