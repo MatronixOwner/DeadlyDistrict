@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+ERROR: Required Vulkan instance extension VK_KHR_surface not found.
+   at: _initialize_instance_extensions (drivers/vulkan/rendering_context_driver_vulkan.cpp:494)
+ERROR: Condition "err != OK" is true. Returning: err
+   at: initialize (drivers/vulkan/rendering_context_driver_vulkan.cpp:915)
+D3D12 12_0 - Forward+ - Using Device #0: Microsoft - Microsoft Basic Render Driver
+WARNING: Your video card drivers seem not to support Vulkan, switching to Direct3D 12.
+   at: DisplayServerWindows (platform/windows/display_server_windows.cpp:8103)
+ERROR: Condition "hr != ((HRESULT)0x00000000)" is true. Returning: ERR_CANT_OPEN
+   at: audio_device_init (drivers/wasapi/audio_driver_wasapi.cpp:275)
+ERROR: WASAPI: init_output_device error.
+   at: init (drivers/wasapi/audio_driver_wasapi.cpp:600)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+   at: initialize (servers/audio/audio_server.cpp:258)
+
+DD2 мир: узлов 34, дорог 57 (6.2 км), кварталов 24 { "block": 22, "park": 1, "island": 1 }; домов 181, машин 14, фонарей 450, деревьев 317; построен за 2972 мс
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/plaza.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/play.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/menu.png (1028, 720)
+exit 0

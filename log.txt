@@ -1,0 +1,115 @@
++ unzip -q DeadlyDistrict2/release/DeadlyDistrict2-win64.zip -d game
++ cd game/DeadlyDistrict2
++ ls -la
+total 141172
+drwxr-xr-x 1 runneradmin 197121         0 Dec  3 15:47 .
+drwxr-xr-x 1 runneradmin 197121         0 Dec  3 15:47 ..
+-rwxr-xr-x 1 runneradmin 197121 109133824 Dec  3 15:46 DeadlyDistrict2.exe
+-rw-r--r-- 1 runneradmin 197121  35412668 Dec  3 15:46 DeadlyDistrict2.pck
+-rw-r--r-- 1 runneradmin 197121      5450 Dec  3 15:46 Авторы и лицензии.txt
+-rw-r--r-- 1 runneradmin 197121      2025 Dec  3 15:46 Прочти меня.txt
++ systeminfo
++ grep -i -E 'OS Name|OS Version|Total Physical'
+OS Name:                       Microsoft Windows Server 2025 Datacenter
+OS Version:                    10.0.26100 N/A Build 26100
+BIOS Version:                  Microsoft Corporation Hyper-V UEFI Release v4.1, 4/22/2026
+Total Physical Memory:         16,379 MB
++ VIEWS='plaza:13:70,16,60:0,4,0;play:10:play;menu:17.6:menu'
++ R='D:\a\DeadlyDistrict\DeadlyDistrict/relay'
++ echo '=== selftest (no window)'
+=== selftest (no window)
++ timeout 300 ./DeadlyDistrict2.exe --headless -- --selftest
++ echo 'exit 0'
++ tail -5 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/selftest.txt'
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+exit 0
++ echo '=== default renderer (Vulkan, then the fallbacks)'
+=== default renderer (Vulkan, then the fallbacks)
++ timeout 600 ./DeadlyDistrict2.exe --resolution 1280x720 -- '--shots=D:\a\DeadlyDistrict\DeadlyDistrict/relay/default' '--views=plaza:13:70,16,60:0,4,0;play:10:play;menu:17.6:menu' --frames=4
++ echo 'exit 0'
++ tail -8 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/default.txt'
+WARNING: All audio drivers failed, falling back to the dummy driver.
+   at: initialize (servers/audio/audio_server.cpp:258)
+
+DD2 мир: узлов 34, дорог 57 (6.2 км), кварталов 24 { "block": 22, "park": 1, "island": 1 }; домов 181, машин 14, фонарей 450, деревьев 317; построен за 2972 мс
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/plaza.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/play.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/default/menu.png (1028, 720)
+exit 0
++ echo '=== Direct3D 12'
+=== Direct3D 12
++ timeout 600 ./DeadlyDistrict2.exe --rendering-driver d3d12 --resolution 1280x720 -- '--shots=D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12' '--views=plaza:13:70,16,60:0,4,0;play:10:play;menu:17.6:menu' --frames=4
++ echo 'exit 0'
++ tail -8 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12.txt'
+WARNING: All audio drivers failed, falling back to the dummy driver.
+   at: initialize (servers/audio/audio_server.cpp:258)
+
+DD2 мир: узлов 34, дорог 57 (6.2 км), кварталов 24 { "block": 22, "park": 1, "island": 1 }; домов 181, машин 14, фонарей 450, деревьев 317; построен за 742 мс
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12/plaza.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12/play.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12/menu.png (1028, 720)
+exit 0
++ echo '=== OpenGL (safe launch)'
+=== OpenGL (safe launch)
++ timeout 600 ./DeadlyDistrict2.exe --rendering-method gl_compatibility --resolution 1280x720 -- '--shots=D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl' '--views=plaza:13:70,16,60:0,4,0;play:10:play;menu:17.6:menu' --frames=4
++ echo 'exit 0'
++ tail -8 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl.txt'
+
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1435)
+DD2 мир: узлов 34, дорог 57 (6.2 км), кварталов 24 { "block": 22, "park": 1, "island": 1 }; домов 181, машин 14, фонарей 450, деревьев 317; построен за 694 мс
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl/plaza.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl/play.png (1028, 720)
+кадр D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl/menu.png (1028, 720)
+exit 0
++ cp 'C:\Users\runneradmin\AppData\Roaming/DeadlyDistrict2/logs/godot.log' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/godot-last.log'
++ ls -la 'D:\a\DeadlyDistrict\DeadlyDistrict/relay' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12.txt' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/default' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/default.txt' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/godot-last.log' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/log.txt' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl.txt' 'D:\a\DeadlyDistrict\DeadlyDistrict/relay/selftest.txt'
+-rw-r--r-- 1 runneradmin 197121 1001 Dec  3 15:49 D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12.txt
+-rw-r--r-- 1 runneradmin 197121 1472 Dec  3 15:48 D:\a\DeadlyDistrict\DeadlyDistrict/relay/default.txt
+-rw-r--r-- 1 runneradmin 197121 1487 Dec  3 15:49 D:\a\DeadlyDistrict\DeadlyDistrict/relay/godot-last.log
+-rw-r--r-- 1 runneradmin 197121 5022 Dec  3 15:49 D:\a\DeadlyDistrict\DeadlyDistrict/relay/log.txt
+-rw-r--r-- 1 runneradmin 197121 1511 Dec  3 15:49 D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl.txt
+-rw-r--r-- 1 runneradmin 197121  714 Dec  3 15:47 D:\a\DeadlyDistrict\DeadlyDistrict/relay/selftest.txt
+
+D:\a\DeadlyDistrict\DeadlyDistrict/relay:
+total 33
+drwxr-xr-x 1 runneradmin 197121    0 Dec  3 15:49 .
+drwxr-xr-x 1 runneradmin 197121    0 Dec  3 15:47 ..
+drwxr-xr-x 1 runneradmin 197121    0 Dec  3 15:49 d3d12
+-rw-r--r-- 1 runneradmin 197121 1001 Dec  3 15:49 d3d12.txt
+drwxr-xr-x 1 runneradmin 197121    0 Dec  3 15:48 default
+-rw-r--r-- 1 runneradmin 197121 1472 Dec  3 15:48 default.txt
+-rw-r--r-- 1 runneradmin 197121 1487 Dec  3 15:49 godot-last.log
+-rw-r--r-- 1 runneradmin 197121 5022 Dec  3 15:49 log.txt
+drwxr-xr-x 1 runneradmin 197121    0 Dec  3 15:49 opengl
+-rw-r--r-- 1 runneradmin 197121 1511 Dec  3 15:49 opengl.txt
+-rw-r--r-- 1 runneradmin 197121  714 Dec  3 15:47 selftest.txt
+
+D:\a\DeadlyDistrict\DeadlyDistrict/relay/d3d12:
+total 2440
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:49 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:49 ..
+-rw-r--r-- 1 runneradmin 197121  590033 Dec  3 15:49 menu.png
+-rw-r--r-- 1 runneradmin 197121 1105243 Dec  3 15:49 play.png
+-rw-r--r-- 1 runneradmin 197121  791860 Dec  3 15:48 plaza.png
+
+D:\a\DeadlyDistrict\DeadlyDistrict/relay/default:
+total 2436
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:48 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:49 ..
+-rw-r--r-- 1 runneradmin 197121  589526 Dec  3 15:48 menu.png
+-rw-r--r-- 1 runneradmin 197121 1105179 Dec  3 15:48 play.png
+-rw-r--r-- 1 runneradmin 197121  792953 Dec  3 15:48 plaza.png
+
+D:\a\DeadlyDistrict\DeadlyDistrict/relay/opengl:
+total 2664
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:49 .
+drwxr-xr-x 1 runneradmin 197121       0 Dec  3 15:49 ..
+-rw-r--r-- 1 runneradmin 197121  569793 Dec  3 15:49 menu.png
+-rw-r--r-- 1 runneradmin 197121 1263210 Dec  3 15:49 play.png
+-rw-r--r-- 1 runneradmin 197121  881292 Dec  3 15:49 plaza.png
++ echo WINTEST_DONE
+WINTEST_DONE
