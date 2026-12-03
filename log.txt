@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/runner/work/DeadlyDistrict/DeadlyDistrict/DeadlyDistrict2/tools/ci/fetch_assets.py", line 378, in <module>
+    for name, fn in PARTS[PART]:
+                    ~~~~~^^^^^^
+KeyError: 'extra'
+exit 1
+4.0K	relay/log.txt
